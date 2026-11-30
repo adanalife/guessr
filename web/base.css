@@ -61,7 +61,8 @@ a {
    highest-contrast thing on screen whichever way the theme is set. */
 button { font: inherit; padding: .35rem 1.1rem; border-radius: 6px;
          border: 1px solid var(--color-text);
-         background: var(--color-text); color: var(--color-bg); cursor: pointer; }
+         background: var(--color-text); color: var(--color-bg); cursor: pointer;
+         transition: transform 100ms ease-out; }
 
 button:disabled { background: transparent; color: var(--color-muted);
                   border-color: var(--color-border); cursor: default; }
@@ -75,10 +76,14 @@ button.secondary:hover {
 }
 
 /* A press answers the finger at once: a slight shrink, or a dim where the
-   reader has asked for less motion. */
-button { transition: transform 100ms ease-out; }
+   reader has asked for less motion. The transition sits on `button` above. */
 button:active:not(:disabled) { transform: scale(.97); }
+
 @media (prefers-reduced-motion: reduce) {
   button { transition: none; }
-  button:active:not(:disabled) { transform: none; opacity: .75; }
+
+  button:active:not(:disabled) {
+    transform: none;
+    opacity: .75;
+  }
 }
