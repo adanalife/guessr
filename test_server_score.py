@@ -209,6 +209,9 @@ async def handler() -> None:
     assert (await score(db, {**good, "date": "nope"}))[0] == 400
     assert (await guess("clips/none.mp4"))[0] == 404
     assert (await guess(mine, other))[0] == 403, "a closed date took a play"
+    # The closed date's own round: in its draw, so the window is all that refuses.
+    assert await guess(theirs, other) == (403, {"error": "that day is closed"})
+    assert await db.fetchone("SELECT 1 FROM plays") is None, "a refused play was kept"
 
     status, body = await guess(mine, today, handle="Amber Arroyo", elapsed_ms=8200)
     assert status == 200 and body["recorded"] and body["points"] == 5000, body
