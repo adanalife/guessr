@@ -45,7 +45,7 @@ UNCROPPED_ASPECT = 16 / 9  # 1.778 -- what a clip looks like with the HUD still 
 NEAR_KM = 5.0
 # An answer is a circle, because a round plays for a few seconds and the van keeps
 # moving: radius_m is how far it gets. The floor is what the coordinate itself is
-# worth -- a HUD read is good to a few metres, and the nearest track sample can sit
+# worth -- a HUD read is good to a few meters, and the nearest track sample can sit
 # up to a second away -- and the ceiling is where make_rounds.py drops the round
 # instead of widening the circle, since past it either the van was on a motorway,
 # where nobody can name the spot, or its track is lying about where it went.
@@ -127,7 +127,7 @@ def dimensions(path: Path) -> tuple[int, int]:
 
 
 def km(a: dict, b: dict) -> float:
-    """Great-circle distance between two answers, in kilometres."""
+    """Great-circle distance between two answers, in kilometers."""
     lat1, lng1, lat2, lng2 = map(math.radians, (a["lat"], a["lng"], b["lat"], b["lng"]))
     return (
         2

@@ -18,7 +18,7 @@ both sides, so a difference between the two is the mark itself rather than an
 artefact of the chain.
 
 The assertion is a difference, not a pixel value -- the size and opacity are both
-knobs in watermark.png (see make_rounds.WATERMARK), and pinning colours here
+knobs in watermark.png (see make_rounds.WATERMARK), and pinning colors here
 would turn retuning them into a test failure.
 
 `testsrc2` and not `testsrc`, which is the one generator measured to destroy the

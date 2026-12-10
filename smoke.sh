@@ -216,7 +216,7 @@ image=$(printf '%s' "$day" | jq -r '.rounds[0].image')
 #
 # Status is no good for detecting it. Pages answers a path it has no file for
 # with the game's own HTML and a 200, so the missing-media case and the
-# everything-is-fine case are the same status code, the same colour in CI, and
+# everything-is-fine case are the same status code, the same color in CI, and
 # distinguishable only by content type.
 #
 # Retried while the answer is text/html for the same reason call() retries a `<`

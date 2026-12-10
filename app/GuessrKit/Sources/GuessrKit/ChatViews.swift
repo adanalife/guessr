@@ -98,7 +98,8 @@ public struct UserFact: Hashable, Identifiable, Sendable {
     /// A viewer's command and the bot's answer, as one quiet line: who asked,
     /// what they asked, and as much of the answer as fits. An app draws it in
     /// a button that opens the answer in full, at which point this line drops
-    /// the preview and the chevron turns down.
+    /// the preview, turns the chevron down, and reads at the chat's own size
+    /// with no one-line limit.
     public struct ChatExchangeRow: View {
         public var name: String
         /// The asker's name color; nil reads secondary.
