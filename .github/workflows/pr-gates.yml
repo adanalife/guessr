@@ -115,7 +115,7 @@ jobs:
       # Under uv for the one dependency the server tests need, Starlette, which
       # api/pyproject.toml declares and api/uv.lock pins. Each file runs under
       # coverage, the test files themselves left out of the figure.
-      - uses: astral-sh/setup-uv@v10.3.3 # no floating major tag published
+      - uses: astral-sh/setup-uv@v10.4.0 # no floating major tag published
       - name: Python tests
         run: for f in test_*.py; do echo "== $f"; uv run --project api coverage run -p --omit='test_*.py' "$f" || exit 1; done
 
