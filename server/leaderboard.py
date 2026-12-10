@@ -62,9 +62,9 @@ def in_month(param: str) -> str:
 
 
 def query(span: str, named: bool = True) -> str:
-    """Both boards: sum a player's points across a span, best first. The span is
-    the only difference -- `= ?` for a day, `in_month` for a month. The
-    player_id tiebreak is what lets a rank name the same player twice.
+    """The daily and monthly boards: sum a player's points across a span, best
+    first. The span is the only difference -- `= ?` for a day, `in_month` for a
+    month. The player_id tiebreak is what lets a rank name the same player twice.
     `named=False` skips the name lookup, for a board read only for its order."""
     name = f",\n         {name_expr('p.player_id')} AS name" if named else ""
     return f"""

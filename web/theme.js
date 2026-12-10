@@ -7,7 +7,7 @@
 // admin page are the same origin, so choosing a theme on one sets both.
 
 // Everywhere the palette has to be set at once: the attribute the stylesheet
-// keys off, the UA's own scrollbar and form-control colours, and the mobile
+// keys off, the UA's own scrollbar and form-control colors, and the mobile
 // browser chrome. The meta tag has to be above this script for that last one --
 // and a page without one (the admin page) just skips it.
 function setTheme(theme) {

@@ -124,7 +124,7 @@ async def test_stats() -> None:
 def test_summary() -> None:
     """The cuts one finished day cannot tell apart: which of two finished days
     is the best, a miss landing exactly on a bucket's edge, and two states level
-    on points."""
+    on mean points."""
 
     def day(date, points, km=10.0, states=("NV", "AZ", "NV", "AZ", "NV")):
         return [
@@ -137,7 +137,8 @@ def test_summary() -> None:
         s = summary(rows)
         assert s["best_game"] == {"date": "2026-08-03", "points": 15000}, s
         assert (s["finished"], s["avg_game"], s["longest"]) == (2, 10000, 1), s
-        # Level on points, so the name decides, whichever was played first.
+        # Level on mean points (NV has more rounds, so not on the sum), so the
+        # name decides, whichever was played first.
         assert [x["state"] for x in s["by_state"]] == ["AZ", "NV"], s
 
     # "under 5 mi" stops short of five miles: a miss on an edge is in the bucket

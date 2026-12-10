@@ -3,7 +3,7 @@
 web/ and server/ share no import, so the numbers they have to agree on are
 checked here rather than trusted: every alias the wordlists can make fits the
 handle column /api/score records, and the share string's trophy band is still
-the kilometre it was measured as.
+the kilometer it was measured as.
 
     uv run --project api python test_rules_web.py   # or `task test`
 """

@@ -66,7 +66,7 @@ ORDER BY days_played;
 
 -- The hardest frames, which is the difficulty ramp being marked by the people
 -- playing it rather than by the locatability score that picked them. A round
--- everyone misses by a thousand kilometres is a bad round, not a hard one.
+-- everyone misses by a thousand kilometers is a bad round, not a hard one.
 SELECT image, COUNT(*) AS guesses, ROUND(AVG(km), 0) AS avg_km, ROUND(AVG(points), 0) AS avg_points
 FROM plays
 WHERE date <= date('now')

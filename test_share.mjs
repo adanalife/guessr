@@ -16,14 +16,14 @@ import {
 } from './web/share.js';
 
 // The table is a first-match lookup, so descending order is what makes it a
-// lookup at all. Sorted any other way -- by colour, alphabetically, or reversed
+// lookup at all. Sorted any other way -- by color, alphabetically, or reversed
 // by someone tidying -- every score clears the first row and every round gets
 // the same square, silently.
 const mins = BANDS.map(b => b.min);
 assert.deepEqual(mins, [...mins].sort((a, b) => b - a), 'BANDS is not ordered best first');
 assert.equal(mins.at(-1), 0, 'the last band must catch a zero score');
 assert.equal(new Set(mins).size, mins.length, 'two bands share a cutoff');
-// A duplicate square or colour would make two bands indistinguishable on the
+// A duplicate square or color would make two bands indistinguishable on the
 // share string and on the end-of-game map respectively.
 assert.equal(new Set(BANDS.map(b => b.square)).size, BANDS.length, 'two bands share a square');
 assert.equal(new Set(BANDS.map(b => b.colour)).size, BANDS.length, 'two bands share a colour');
@@ -52,7 +52,7 @@ assert.equal(squareFor(0), BANDS.at(-1).square, 'a zero is not the bottom band')
 
 // Never undefined across the whole range a server-side score can take. bandFor
 // returns from Array.find, so a gap in the table throws on `.square` rather than
-// degrading -- which on the finished screen is a blank page, not a wrong colour.
+// degrading -- which on the finished screen is a blank page, not a wrong color.
 for (const pts of [0, 1, 999, 1000, 2499, 2500, 3999, 4000, 4999, 5000]) {
   assert.ok(bandFor(pts), `no band for ${pts}`);
   assert.ok(squareFor(pts), `no square for ${pts}`);
