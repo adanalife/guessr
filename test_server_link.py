@@ -144,6 +144,14 @@ async def test_link_keeps_marks() -> None:
         "starred": 1,
     }
 
+    # Every mark the target already carries stands, the owner's name for them
+    # included.
+    kept = {"alias": "Lucky Overpass", "note": "regular",
+            "private_name": "Alex", "starred": 1}  # fmt: skip
+    db = await marked(kept)
+    await link(db, {"from": PHONE, "to": DESKTOP})
+    assert await marks(db, DESKTOP) == kept
+
     # Linking into yourself touches nothing.
     db = await marked()
     await link(db, {"from": PHONE, "to": PHONE})
@@ -347,7 +355,22 @@ async def test_preview_by_id() -> None:
 
 asyncio.run(test_link())
 asyncio.run(test_link_keeps_marks())
+
+
+async def test_preview_expired() -> None:
+    """A preview sweeps nothing, so the expiry test is its own: a code past its
+    ten minutes previews as unknown, the answer a claim would give."""
+    db = await plays([(PHONE, "a.jpg", 100), (DESKTOP, "b.jpg", 300)])
+    _, issued = await issue_code(db, {"player_id": DESKTOP})
+    await db.execute("UPDATE link_codes SET expires_at = '2000-01-01T00:00:00Z'")
+    assert await preview(db, {"code": issued["code"], "from": PHONE}) == (
+        404,
+        {"error": "unknown or expired code"},
+    )
+
+
 asyncio.run(test_preview())
+asyncio.run(test_preview_expired())
 asyncio.run(test_preview_by_id())
 asyncio.run(test_batch_is_one_transaction())
 asyncio.run(test_link_codes())

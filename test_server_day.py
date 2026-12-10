@@ -57,6 +57,13 @@ async def test_day() -> None:
     # and everything the day a column is added.
     assert body["rounds"] == [{"image": image(PAST[0], i)} for i in range(1, 6)]
     assert "max-age=86400" in headers["cache-control"]
+    # The day-long cache starts the second the date closes, not a day later.
+    closes = dt.datetime(2026, 8, 4, 12, tzinfo=dt.UTC)
+    _, _, headers = await day(db, {"date": PAST[2]}, closes)
+    assert headers["cache-control"] == "public, max-age=86400", headers
+    _, _, headers = await day(db, {"date": PAST[2]}, closes - dt.timedelta(seconds=1))
+    assert headers["cache-control"] == "no-store", headers
+
     status, _, headers = await get(date=OPEN)
     assert status == 200, "an open date did not read"
     assert headers["cache-control"] == "no-store", "an open date's rounds cached"
