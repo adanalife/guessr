@@ -151,10 +151,13 @@ public struct UserFact: Hashable, Identifiable, Sendable {
         )
     }
 
-    /// Twitch's emote art for an id. The 2.0 asset drawn at 2x lands at about a
-    /// line of text, and the dark variant suits the chat log.
+    /// Emote art for an id. A third-party emote (BTTV, 7TV, FFZ, from the
+    /// console's table) is named by its whole image URL, used as-is; anything
+    /// else is a Twitch id, whose 2.0 dark asset suits the chat log. Both are
+    /// 2x art, which lands at about a line of text drawn at 2x.
     public func emoteURL(_ id: String) -> URL? {
-        URL(string: "https://static-cdn.jtvnw.net/emoticons/v2/\(id)/default/dark/2.0")
+        if id.hasPrefix("https://") { return URL(string: id) }
+        return URL(string: "https://static-cdn.jtvnw.net/emoticons/v2/\(id)/default/dark/2.0")
     }
 
     /// Art off the network at a known scale — the chat log's emotes and its
