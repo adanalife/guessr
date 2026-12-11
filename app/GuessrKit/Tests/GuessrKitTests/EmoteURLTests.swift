@@ -4,8 +4,9 @@
 
     @testable import GuessrKit
 
-    @Test func emoteURLPicksTheCDNByIdPrefix() {
+    @Test func emoteURLUsesAThirdPartyURLAsIs() {
         #expect(emoteURL("25")?.absoluteString == "https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/2.0")
-        #expect(emoteURL("bttv:5f1b0186cf6d2144653d2970")?.absoluteString == "https://cdn.betterttv.net/emote/5f1b0186cf6d2144653d2970/2x")
+        let sevenTV = "https://cdn.7tv.app/emote/01FHPDFPMG000DWASEV07BSCYM/2x.gif"
+        #expect(emoteURL(sevenTV)?.absoluteString == sevenTV)
     }
 #endif

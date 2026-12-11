@@ -1,1 +1,1 @@
-GuessrKit's `emoteURL` resolves a `bttv:<id>` emote id to BetterTTV's CDN, so a chat client fed the console's BetterTTV table can draw those emotes.
+GuessrKit's `emoteURL` draws a third-party emote (BetterTTV, 7TV, FrankerFaceZ) from the whole image URL the console's emote table gives for it, so a chat client fed that table can draw those emotes.
