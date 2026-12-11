@@ -151,10 +151,14 @@ public struct UserFact: Hashable, Identifiable, Sendable {
         )
     }
 
-    /// Twitch's emote art for an id. The 2.0 asset drawn at 2x lands at about a
-    /// line of text, and the dark variant suits the chat log.
+    /// Emote art for an id. The 2x asset drawn at 2x lands at about a line of
+    /// text. A `bttv:` id is a BetterTTV emote (the console's third-party
+    /// table); anything else is Twitch's, whose dark variant suits the chat log.
     public func emoteURL(_ id: String) -> URL? {
-        URL(string: "https://static-cdn.jtvnw.net/emoticons/v2/\(id)/default/dark/2.0")
+        if id.hasPrefix("bttv:") {
+            return URL(string: "https://cdn.betterttv.net/emote/\(id.dropFirst(5))/2x")
+        }
+        return URL(string: "https://static-cdn.jtvnw.net/emoticons/v2/\(id)/default/dark/2.0")
     }
 
     /// Art off the network at a known scale — the chat log's emotes and its
