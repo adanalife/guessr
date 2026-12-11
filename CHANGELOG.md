@@ -4,6 +4,17 @@ What changed in the game, release by release. Newest first.
 
 <!-- towncrier release notes start -->
 
+## v1.52.0 — 2026-12-11
+
+### New
+
+- GuessrKit's `emoteURL` draws a third-party emote (BetterTTV, 7TV, FrankerFaceZ) from the whole image URL the console's emote table gives for it, so a chat client fed that table can draw those emotes. ([#594](https://github.com/adanalife/guessr/pull/594))
+
+### Behind the scenes
+
+- The button styles pass the weekly CSS lint again. ([#588](https://github.com/adanalife/guessr/pull/588))
+- Tests now pin the boards at a month's last days, on tied scores and at the minute a date closes, plus a closed day refusing its own round, weekly Game Center totals across years, swapped-out rounds in progress, dealt order in guesses, and expired link-code previews. ([#593](https://github.com/adanalife/guessr/pull/593))
+
 ## v1.51.1 — 2026-11-27
 
 ### Fixed
