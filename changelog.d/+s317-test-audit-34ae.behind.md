@@ -1,1 +1,0 @@
-Tests now pin the boards at a month's last days, on tied scores and at the minute a date closes, plus a closed day refusing its own round, weekly Game Center totals across years, swapped-out rounds in progress, dealt order in guesses, and expired link-code previews.
