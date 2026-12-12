@@ -59,7 +59,7 @@
     }
 
     /// An ink capsule under a paper label. Disabled, it is the same capsule at
-    /// half strength rather than the system's grey, which vanishes on paper in
+    /// half strength rather than the system's gray, which vanishes on paper in
     /// light mode and on footage in either.
     private struct InkButtonStyle: ButtonStyle {
         @Environment(\.isEnabled) private var isEnabled

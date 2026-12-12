@@ -8,7 +8,7 @@ const wide = { w: 1000, h: 500 };   // 2:1, so it fits the box on width
 const square = { w: 1000, h: 1000 };
 const small = { w: 200, h: 200 };   // smaller than the box, shown upscaled
 
-// A fitted frame is centred in the axis it does not fill, with no crop.
+// A fitted frame is centered in the axis it does not fill, with no crop.
 const fitted = fitView(wide, box);
 assert.strictEqual(fitted.scale, 0.5);
 assert.deepStrictEqual([fitted.x, fitted.y], [0, 125]);
@@ -39,7 +39,7 @@ assert.deepStrictEqual([zoomed.x, zoomed.y], [0, 0], 'top-left zoom should sit f
 assert.deepStrictEqual(panView(zoomed, wide, box, 999, 0), zoomed, 'panned past the left edge');
 assert.strictEqual(panView(zoomed, wide, box, -9999, 0).x, -500, 'panned past the right edge');
 
-// The axis the frame does not fill stays centred however hard it is dragged,
+// The axis the frame does not fill stays centered however hard it is dragged,
 // rather than sliding to a corner.
 assert.strictEqual(panView(fitted, wide, box, 0, 999).y, 125);
 

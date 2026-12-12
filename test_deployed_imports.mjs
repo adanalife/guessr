@@ -2,7 +2,7 @@
 //
 // It is the only check in the repo whose subject is a URL, so the only way to
 // pin it is to serve it one: a handful of fixture responses out of node:http,
-// including the Pages behaviour that makes this hard -- a path with no file
+// including the Pages behavior that makes this hard -- a path with no file
 // answers 200 with the site's HTML, so a module that never shipped looks like a
 // module that did until you read the content type.
 import assert from 'node:assert/strict';

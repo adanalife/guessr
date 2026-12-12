@@ -39,7 +39,7 @@ assert backfilled == 0, backfilled
 chosen, _ = select([FAR, FARTHER], 2, 5.0, 0, PLAYED)
 assert len(chosen) == 2, chosen
 
-# With nothing to avoid the behaviour is exactly as before, so the flag is off
+# With nothing to avoid the behavior is exactly as before, so the flag is off
 # by absence rather than by a separate code path.
 chosen, _ = select([NEAR, FAR], 2, 5.0, 0, [])
 assert [r["slug"] for r in chosen] == ["near", "far"], chosen

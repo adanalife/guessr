@@ -44,7 +44,7 @@ export const HOME_URL = 'https://guessr.dana.lol';
 // alignment that makes it readable at all.
 export const BANDS = [
   // Violet rather than a deeper green. The rest of the table is a gradient
-  // (green good, grey bad) and a fifth green would have to be read against its
+  // (green good, gray bad) and a fifth green would have to be read against its
   // neighbour to mean anything; off the gradient entirely, it means "not on
   // this scale" at a glance, on a map tile as well as in a paste.
   { min: 4989, square: '🏆', colour: '#c084fc' },

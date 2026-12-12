@@ -12,14 +12,14 @@ OUT="$ROOT/app/Guessr/Assets.xcassets/AppIcon.appiconset"
 command -v rsvg-convert >/dev/null || { echo "need rsvg-convert: brew install librsvg" >&2; exit 1; }
 
 # The mark's drawn bounds inside its 32x32 viewBox, stroke included; centring
-# on these rather than the viewBox keeps the pin optically centred.
+# on these rather than the viewBox keeps the pin optically centered.
 BOX_X=16 BOX_Y=16.8 BOX_SIZE=28.4
 FILL=0.62
 GREEN='#6aaa64'
 
 glyph="$(sed -n '/<path/,/<\/svg>/p' "$LOGO" | sed '$d')"
 
-render() { # name, fill colour for the mark, background element (or empty)
+render() { # name, fill color for the mark, background element (or empty)
   local name="$1" fg="$2" bg="$3"
   local scale
   scale=$(echo "1024 * $FILL / $BOX_SIZE" | bc -l)
