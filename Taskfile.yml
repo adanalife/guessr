@@ -719,8 +719,9 @@ tasks:
         # status page reads operational, and sentry-cli's own retries come
         # back to back. Re-uploading is safe (files are keyed by debug id),
         # so a few spaced attempts outlast it.
+        # shortcut: pinned to v3 — v4 renamed the binary to `sentry` and changed flags; migrate when v3 stops installing.
         for attempt in 1 2 3 4; do
-          SENTRY_AUTH_TOKEN="$token" uvx sentry-cli debug-files upload --org a-dana-life --project guessr-app \
+          SENTRY_AUTH_TOKEN="$token" uvx --from 'sentry-cli<4' sentry-cli debug-files upload --org a-dana-life --project guessr-app \
             --include-sources .build/Guessr.xcarchive/dSYMs && exit 0
           [ "$attempt" -lt 4 ] && { echo "dSYM upload failed (attempt $attempt of 4); retrying in 2 minutes" >&2; sleep 120; }
         done
