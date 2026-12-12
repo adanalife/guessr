@@ -53,6 +53,12 @@ def seeded() -> Sqlite:
             "INSERT INTO plays (date, player_id, image, km, points) VALUES (?, ?, ?, ?, ?)",
             row,
         )
+    # The smoke run's play (its pin is exactly 40, -100) is not part of the field.
+    c.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, guess_lat, guess_lng) "
+        "VALUES (?, 'smoke', 'la.mp4', 2000.0, 0, 40, -100)",
+        (DAY,),
+    )
     return d
 
 

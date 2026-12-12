@@ -61,6 +61,16 @@ def in_month(param: str) -> str:
     return f"BETWEEN {param} || '-01' AND {param} || '-31'"
 
 
+# The prod smoke run's games, told apart from a person's by the pin smoke.sh
+# always drops (exactly 40, -100, a point no hand lands on). It plays every day,
+# so left in it heads a quiet day's board and keeps `served` from stepping back
+# past a day only it played. IS rather than =, so a play from before guesses
+# were stored (NULL coordinates) still counts.
+def real(alias: str = "p") -> str:
+    """The SQL test that a play is a person's, not the smoke run's."""
+    return f"NOT ({alias}.guess_lat IS 40 AND {alias}.guess_lng IS -100)"
+
+
 def query(span: str, named: bool = True) -> str:
     """The daily and monthly boards: sum a player's points across a span, best
     first. The span is the only difference -- `= ?` for a day, `in_month` for a
@@ -71,7 +81,7 @@ def query(span: str, named: bool = True) -> str:
   SELECT p.player_id,
          SUM(p.points) AS points{name}
     FROM plays p
-   WHERE p.date {span}
+   WHERE p.date {span} AND {real()}
    GROUP BY p.player_id
    ORDER BY points DESC, p.player_id
    LIMIT ?"""
@@ -89,7 +99,7 @@ BEST = f"""
          SUM(p.points) AS points,
          {name_expr("p.player_id")} AS name
     FROM plays p
-   WHERE p.date <= ?
+   WHERE p.date <= ? AND {real()}
    GROUP BY p.date, p.player_id
    ORDER BY points DESC, p.date, p.player_id
    LIMIT ?"""
@@ -111,9 +121,11 @@ PREV_MONTHLY = query(in_month("?1") + " AND p.date < ?2", named=False)
 PREV_TTL = dt.timedelta(seconds=60)
 PREV_CACHE: dict[tuple, tuple[dt.datetime, list[dict]]] = {}
 
-# The newest date anyone played, at or before a cutoff. plays_by_date_points
+# The newest date a person played, at or before a cutoff. plays_by_date_points
 # makes it a seek.
-LATEST_PLAYED = "SELECT MAX(date) AS date FROM plays WHERE date <= ?"
+LATEST_PLAYED = (
+    f"SELECT MAX(p.date) AS date FROM plays p WHERE p.date <= ? AND {real()}"
+)
 
 
 def span(
