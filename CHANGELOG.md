@@ -4,6 +4,15 @@ What changed in the game, release by release. Newest first.
 
 <!-- towncrier release notes start -->
 
+## v1.52.1 — 2026-12-12
+
+### Fixed
+
+- The leaderboards, the stream overlay's board, Game Center's top-ten rank and the nearby-rounds averages no longer count the daily automated test game. ([#596](https://github.com/adanalife/guessr/pull/596))
+- A first visit no longer leaves a dead page when the browser refuses to open the welcome dialog as a modal; the dialog opens without its backdrop instead. ([#597](https://github.com/adanalife/guessr/pull/597))
+- The stats dialog no longer shows a running streak as 0 during the last hour of the day clocks fall back. ([#598](https://github.com/adanalife/guessr/pull/598))
+- In the app's chat, a Spanish greeting like ¡Hola a todos! shows as a normal chat line instead of folding into a command caption. ([#600](https://github.com/adanalife/guessr/pull/600))
+
 ## v1.52.0 — 2026-12-11
 
 ### New
