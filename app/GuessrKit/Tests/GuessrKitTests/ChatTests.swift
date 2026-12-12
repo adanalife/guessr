@@ -640,6 +640,7 @@ private final class Rig {
     #expect(isChatCommand("!8ball"))
     #expect(isChatCommand("! State"))
     #expect(isChatCommand("¡miles"))
+    #expect(!isChatCommand("¡Hola a todos!"))
     #expect(!isChatCommand("! !"))
     #expect(!isChatCommand("!"))
     #expect(!isChatCommand("!!!"))
