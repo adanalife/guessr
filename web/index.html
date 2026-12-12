@@ -1648,7 +1648,7 @@ function askLink({ to, from: me }, heading) {
     : t('Nothing has been played on this browser yet.');
   const ask = el('linkask');
   ask.returnValue = '';
-  ask.showModal();
+  openModal(ask);
   return new Promise(resolve => ask.addEventListener('close', () => resolve(ask.returnValue === 'yes'), { once: true }));
 }
 el('linkyes').addEventListener('click', () => el('linkask').close('yes'));
@@ -1740,6 +1740,14 @@ el('reset').addEventListener('click', () => {
 // once-per-browser, so a returning player lands straight on the map. Separate
 // keys: dismissing the intro doesn't count as having read the About panel,
 // which is where the stream and the bot live.
+// showModal() throws InvalidStateError when the browser already holds the
+// dialog open (seen once on Mobile Safari, on a first load); left uncaught at
+// the top level it stops the rest of this script. A plain open dialog still
+// works, just without the backdrop.
+function openModal(d) {
+  try { d.showModal(); } catch { if (!d.open) d.show(); }
+}
+
 const ABOUT_SEEN = 'guessr-about-seen', WELCOME_SEEN = 'guessr-welcome-seen';
 const welcome = el('welcome'), aboutDot = el('aboutdot');
 
@@ -1750,7 +1758,7 @@ about.addEventListener('toggle', () => {
   markSeen(ABOUT_SEEN);
 });
 
-if (!seen(WELCOME_SEEN)) welcome.showModal();
+if (!seen(WELCOME_SEEN)) openModal(welcome);
 // Escape and the backdrop close it too — `cancel` covers Escape, and a click
 // whose target is the dialog itself landed on the backdrop, not the content.
 welcome.addEventListener('close', () => markSeen(WELCOME_SEEN));
@@ -1829,7 +1837,7 @@ el('statsopen').addEventListener('click', async e => {
   el('statsbody').hidden = true;
   note.hidden = false;
   note.textContent = t('Loading…');
-  statsDialog.showModal();
+  openModal(statsDialog);
   const id = playerId();
   try {
     // A browser that has never scored has no id, and nothing on record.
