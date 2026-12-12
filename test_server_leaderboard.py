@@ -436,6 +436,34 @@ async def test_best() -> None:
         assert (await leaderboard(d, {"board": "best", **q}, NOW))[0] == 400, q
 
 
+async def test_smoke_player() -> None:
+    # The smoke run's pin (exactly 40, -100) keeps it off every board, and a
+    # day only it played is not the newest board worth showing.
+    d = db(
+        [
+            ("2026-08-18", "p1", "a.jpg", 100, "Amber Basin"),
+            (DAY, "smoke", "a.jpg", 5000, "Midnight Lookout"),
+            ("2026-08-18", "smoke", "b.jpg", 5000, "Midnight Lookout"),
+        ]
+    )
+    d.conn.execute(
+        "UPDATE plays SET guess_lat = 40, guess_lng = -100 WHERE player_id = 'smoke'"
+    )
+    # A real guess near the pin, and one stored before guesses were (NULL),
+    # both still count.
+    d.conn.execute(
+        "UPDATE plays SET guess_lat = 40, guess_lng = -100.5 WHERE player_id = 'p1'"
+    )
+    for q in ({"board": "daily"}, {"board": "monthly"}, {"board": "best"}):
+        status, body, _ = await leaderboard(d, q, NOW)
+        assert status == 200 and body["rows"] == [["Amber Basin", 100]], (q, body)
+    assert (await leaderboard(d, {"board": "daily"}, NOW))[1]["period"] == "2026-08-18"
+    d.conn.execute(
+        "UPDATE plays SET guess_lat = NULL, guess_lng = NULL WHERE player_id = 'p1'"
+    )
+    assert board(d, DAILY, "2026-08-18") == [["Amber Basin", 100]]
+
+
 test_names()
 test_ranking()
 test_label()
@@ -443,4 +471,5 @@ asyncio.run(test_handler())
 asyncio.run(test_prev())
 asyncio.run(test_prev_cache())
 asyncio.run(test_best())
+asyncio.run(test_smoke_player())
 print("ok: the Python /api/leaderboard matches the contract test_leaderboard.mjs holds")

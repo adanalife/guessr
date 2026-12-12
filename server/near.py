@@ -11,14 +11,14 @@ practice reveals it to anyone, and an open one's is the answer key.
 import math
 
 from server import rules
-from server.leaderboard import CACHE
+from server.leaderboard import CACHE, real
 
 DEFAULT, MOST = 10, 50
 
 # Nearest by squared degrees with longitude shrunk by `?4`, cos^2 of the asked
 # latitude -- plain arithmetic, so the ordering needs no math functions from the
 # database. The plays join runs after the LIMIT, over the rows kept.
-NEAR = """
+NEAR = f"""
   WITH nearest AS (
     SELECT d.date, d.position, d.image, a.lat, a.lng, a.state, a.filmed,
            (a.lat - ?2) * (a.lat - ?2) + (a.lng - ?3) * (a.lng - ?3) * ?4 AS d2
@@ -30,7 +30,7 @@ NEAR = """
   SELECT n.date, n.position, n.image, n.lat, n.lng, n.state, n.filmed,
          COUNT(p.image) AS plays, AVG(p.km) AS avg_km
     FROM nearest n
-    LEFT JOIN plays p ON p.date = n.date AND p.image = n.image
+    LEFT JOIN plays p ON p.date = n.date AND p.image = n.image AND {real()}
    GROUP BY n.date, n.position
    ORDER BY n.d2, n.date, n.position"""
 
