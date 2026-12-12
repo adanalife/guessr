@@ -107,7 +107,7 @@ public struct ChatLine: Sendable, Equatable, Identifiable, Codable {
     public var login: String
     public var displayName: String
     public var text: String
-    /// The colour the chatter picked on Twitch, `#RRGGBB`, or empty for one
+    /// The color the chatter picked on Twitch, `#RRGGBB`, or empty for one
     /// who never picked.
     public var color: String
     /// Badge set id → version id, e.g. `subscriber` → `12`.

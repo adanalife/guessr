@@ -40,10 +40,10 @@ trophy = int(re.search(r"BANDS = \[\s*(?://.*\n\s*)*\{ min: (\d+)", share).group
 assert rules.score_for(1) >= trophy, (
     f"a guess 1 km out scores {rules.score_for(1)}, under the {trophy} bar"
 )
-assert rules.score_for(1.05) < trophy, "the bar is looser than the kilometre it claims"
+assert rules.score_for(1.05) < trophy, "the bar is looser than the kilometer it claims"
 assert rules.score_for(5) < trophy, "a guess 5 km out earns the trophy"
 
 print(
     f"ok: {len(words['adjectives']) * len(words['nouns'])} aliases fit {rules.MAX_HANDLE} chars"
 )
-print(f"ok: the {trophy}-point trophy is still a one-kilometre guess")
+print(f"ok: the {trophy}-point trophy is still a one-kilometer guess")

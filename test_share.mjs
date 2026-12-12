@@ -105,5 +105,5 @@ assert.ok(shareText(1, [0], 0).includes(HOME_URL), 'a zero-score share still nee
 }
 
 console.log('ok: score bands are ordered, reachable, and exact at every cutoff');
-console.log('ok: the trophy bar is still the kilometre it was measured to be');
+console.log('ok: the trophy bar is still the kilometer it was measured to be');
 console.log('ok: a share string is four lines, one square a round, and carries the link');

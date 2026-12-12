@@ -14,7 +14,7 @@ export function fitScale(frame, box) {
   return Math.min(box.w / frame.w, box.h / frame.h);
 }
 
-// Keeps the frame covering the box while it is larger, and centred when it is
+// Keeps the frame covering the box while it is larger, and centered when it is
 // not — so a drag can never leave a strip of background showing.
 function clampOffset(drawn, boxLen, offset) {
   if (drawn <= boxLen) return (boxLen - drawn) / 2;
@@ -37,7 +37,7 @@ export function panView(view, frame, box, dx, dy) {
   return clampView({ scale: view.scale, x: view.x + dx, y: view.y + dy }, frame, box);
 }
 
-// Scales about (px, py) so the point under the cursor — or under the centre of
+// Scales about (px, py) so the point under the cursor — or under the center of
 // a pinch — stays where it is.
 export function zoomAbout(view, frame, box, px, py, factor) {
   const fit = fitScale(frame, box);

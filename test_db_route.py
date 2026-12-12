@@ -63,7 +63,7 @@ cluster, _ = psql_invocation("stage-1-data", pool=400, k=25, per_clip=4, min_con
 assert laptop[laptop.index("psql") :] == cluster, (laptop, cluster)
 
 # The user and database default to what the laptop path has always passed, so an
-# unset environment is not a behaviour change.
+# unset environment is not a behavior change.
 env()
 argv, _ = psql_invocation("stage-1-data", 400, 25, 4, 0.8)
 assert argv[argv.index("-U") + 1] == "tripbot", argv
