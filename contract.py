@@ -64,14 +64,15 @@ DESKTOP = "a3f1c2d4-0000-4000-8000-00000000000b"
 
 
 def seed_sql() -> str:
-    """Every round FIRST plays, answered by each SEEDED player."""
+    """Every round FIRST plays, answered by each SEEDED player. Pinned off
+    40, -100, the smoke run's marker, which the boards leave out."""
     rows = ", ".join(
         f"('{pid}', {km}, {points}, {'NULL' if handle is None else repr(handle)})"
         for pid, km, points, handle in SEEDED
     )
     return (
         "INSERT INTO plays (date, player_id, image, km, points, handle, guess_lat, guess_lng)\n"
-        "SELECT d.date, p.column1, d.image, p.column2, p.column3, p.column4, 40.0, -100.0\n"
+        "SELECT d.date, p.column1, d.image, p.column2, p.column3, p.column4, 41.0, -100.0\n"
         f"  FROM round_days d, (VALUES {rows}) p\n"
         f" WHERE d.date = '{FIRST}';\n"
     )
@@ -463,7 +464,7 @@ def guesses():
     ), g
     assert [x["position"] for x in g["rows"]] == [1, 2, 3, 4, 5], g
     for row in g["rows"]:
-        assert row["points"] == 3000 and row["image"] and row["guess_lat"] == 40.0, row
+        assert row["points"] == 3000 and row["image"] and row["guess_lat"] == 41.0, row
         assert row["answer_lat"] is not None and row["answer_lng"] is not None, row
     assert b"player_id" not in r.raw, r.raw
     assert (
