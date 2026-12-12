@@ -11,6 +11,7 @@ import datetime as dt
 from server import rules
 from server.db import Sqlite
 from server.leaderboard import (
+    CACHE,
     DAILY,
     MONTHLY,
     PREV_CACHE,
@@ -19,6 +20,7 @@ from server.leaderboard import (
     PREV_TTL,
     label,
     leaderboard,
+    span,
 )
 
 NOW = dt.datetime(2026, 8, 20, 12, tzinfo=dt.UTC)
@@ -464,9 +466,20 @@ async def test_smoke_player() -> None:
     assert board(d, DAILY, "2026-08-18") == [["Amber Basin", 100]]
 
 
+def test_open_ok_cache() -> None:
+    # The owner's read of a date still open is a minute's cache, not a closed
+    # date's hour: its standings still move.
+    assert span("daily", {"date": "2026-08-20"}, NOW, open_ok=True) == (
+        "2026-08-20",
+        CACHE,
+        None,
+    )
+
+
 test_names()
 test_ranking()
 test_label()
+test_open_ok_cache()
 asyncio.run(test_handler())
 asyncio.run(test_prev())
 asyncio.run(test_prev_cache())

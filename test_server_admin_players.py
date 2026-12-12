@@ -138,6 +138,15 @@ async def test_players() -> None:
         assert (await note_player(d, OWNER, bad))[0] == 400, f"{bad!r} was accepted"
     assert note_of(d, REGULAR) is None, "a refused note reached the table"
 
+    # Days are dates, not plays: a second round on one date is still one day.
+    d.conn.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, played_at) "
+        "VALUES (?, ?, ?, 10.0, 100, '2026-08-03 09:00:00')",
+        (DAY, NEWCOMER, IMAGES[0]),
+    )
+    newcomer = (await players(d, OWNER))[1]["players"][0]
+    assert (newcomer["player_id"], newcomer["days"]) == (NEWCOMER, 1), newcomer
+
 
 async def test_alias_survives() -> None:
     # The alias is published; a note write must leave it exactly where it was,
