@@ -1784,7 +1784,7 @@ function drawStats(s) {
   const edge = km => dist(units === 'km' ? twoFigures(km) : km);
   // The server counts back from the last finished day; whether that run is
   // still going is this side's call, since only it knows the player's today.
-  const yesterday = new Date(Date.now() - 864e5).toLocaleDateString('en-CA');
+  const yesterday = dateForDay(today() - 1);
   const streak = s.streak_date >= yesterday ? s.streak : 0;
   const tiles = [
     [t('Games'), num(s.games)],
