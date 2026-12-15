@@ -4,6 +4,12 @@ What changed in the game, release by release. Newest first.
 
 <!-- towncrier release notes start -->
 
+## v1.52.2 — 2026-12-14
+
+### Behind the scenes
+
+- The release's dSYM upload pins Sentry CLI to v3, so it runs again after v4 renamed the command. ([#603](https://github.com/adanalife/guessr/pull/603))
+
 ## v1.52.1 — 2026-12-12
 
 ### Fixed
