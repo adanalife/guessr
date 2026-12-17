@@ -16,7 +16,7 @@ Each handler takes the resolved `Caller` (None when nobody signed in) and return
 from server import rules
 from server.admin_auth import NO_STORE, refusal
 from server.guesses import at_rank
-from server.leaderboard import PLACEHOLDER, name_expr, served, standings
+from server.leaderboard import PLACEHOLDER, name_expr, real, served, standings
 
 # A paste that ran away is not a note; the length is the only thing refused.
 MAX_NOTE = 500
@@ -50,7 +50,9 @@ PLAYERS = f"""
 # `round_days` is a LEFT JOIN because old plays sit on images never scheduled
 # under their date, and they are the games somebody is most likely asking about.
 # Ordered so grouping is one pass and rounds arrive in the order they were dealt,
-# or, on a replayed date with no schedule, the order they were played.
+# or, on a replayed date with no schedule, the order they were played. The
+# smoke run's games are left out as the boards leave them out, so a player's
+# place in this list is the rank /admin/board-note resolves.
 PLAYS = f"""
   SELECT p.player_id,
          {name_expr("p.player_id")} AS name,
@@ -61,7 +63,7 @@ PLAYS = f"""
     JOIN answers a ON a.image = p.image
     LEFT JOIN players n ON n.player_id = p.player_id
     LEFT JOIN round_days d ON d.date = p.date AND d.image = p.image
-   WHERE p.date = ?
+   WHERE p.date = ? AND {real()}
    ORDER BY p.player_id, d.position, p.played_at
    LIMIT ?"""
 
