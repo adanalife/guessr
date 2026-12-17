@@ -21,7 +21,7 @@ def seeded() -> Sqlite:
     d = Sqlite().migrate()
     c = d.conn
     # A distinct location per answer, somewhere no guess is, so a truth can't be
-    # mistaken for its neighbour's or for the guess.
+    # mistaken for its neighbor's or for the guess.
     for image, lat, lng in [
         ("a.mp4", 34.11, -118.21),
         ("b.mp4", 37.77, -122.42),

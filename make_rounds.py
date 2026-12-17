@@ -38,7 +38,7 @@ shown -- and it matters more now a round is a named street rather than a state.
 Because a round plays for SECONDS and the van keeps moving, the answer is a
 circle rather than a point: `radius_m` is how far it travels while the clip runs.
 That is a statement about what the truth *is*, not leeway granted to the player;
-the scoring curve cannot perceive a few hundred metres either way.
+the scoring curve cannot perceive a few hundred meters either way.
 """
 
 import argparse
@@ -181,7 +181,7 @@ DISTINCTIVENESS = 0.25
 # that are about this query rather than about the scoring:
 #
 # - `hnsw.iterative_scan` is load-bearing, not tuning. The day filter is applied
-#   during the scan, so without it a candidate whose neighbourhood is mostly
+#   during the scan, so without it a candidate whose neighborhood is mostly
 #   same-day comes back with a handful of rows, sometimes zero, and its median is
 #   noise.
 # - `:per_clip` moments per clip means one clip appears several times over.
@@ -192,11 +192,11 @@ DISTINCTIVENESS = 0.25
 #   rank() exists to correct.
 # - The score describes the round's *first* frame, not its middle: extract_clip
 #   opens the cut on the scored timestamp (`-ss ts`).
-# - `video_coords` answers the round, and it also measures the neighbours.
+# - `video_coords` answers the round, and it also measures the neighbors.
 #   `videos.lat/lng` is one coordinate for three minutes of driving -- ~4.6 km of
 #   travel, on top of its own ~1.7 km read error -- so using it put a median
 #   1,317 m between the answer pin and the road the player was shown, and blurred
-#   the neighbour distances that decide which rounds exist at all. Both are joined
+#   the neighbor distances that decide which rounds exist at all. Both are joined
 #   per moment below.
 # - The track is also what *enumerates* the moments. Both it and
 #   `frame_embeddings` step 2 s, and asking the track what moments exist and
@@ -260,7 +260,7 @@ cand AS (
     -- `frame_embeddings`, so a moment with no embedding near it cannot be ranked
     -- and has to drop out.
     --
-    -- The BETWEEN is not an optimisation. Embedding coverage has gaps -- the
+    -- The BETWEEN is not an optimization. Embedding coverage has gaps -- the
     -- nearest one averages 1.09 s away but reaches 126 s -- and without a bound the
     -- round would be scored on a frame two minutes down the road, i.e. on a
     -- different place than it shows. Half the embedding grid's own 2 s step keeps
@@ -315,11 +315,11 @@ CROSS JOIN LATERAL (
          count(*) AS n,
          avg(nn.cos_d) AS mean_cos
   FROM (
-    -- Distance from the candidate's real position to each neighbour's. The
-    -- neighbour's own per-moment coordinate where it has one, its clip's
+    -- Distance from the candidate's real position to each neighbor's. The
+    -- neighbor's own per-moment coordinate where it has one, its clip's
     -- otherwise: about a fifth of the corpus has no trusted track, and a median
-    -- over :k neighbours barely moves when a few of them are clip-level, while
-    -- dropping them thins the neighbourhood the HNSW scan is walking.
+    -- over :k neighbors barely moves when a few of them are clip-level, while
+    -- dropping them thins the neighborhood the HNSW scan is walking.
     SELECT n.cos_d,
            2*6371*asin(sqrt(
              power(sin(radians(COALESCE(nc.lat, nv.lat) - c.lat)/2), 2) +
@@ -340,14 +340,14 @@ CROSS JOIN LATERAL (
     ) n
     JOIN videos nv ON nv.id = n.video_id
     -- On `source_ts_sec`, the same clock the scored join uses, so a re-cut of
-    -- the neighbour's clip cannot re-point this at a different moment. The two
+    -- the neighbor's clip cannot re-point this at a different moment. The two
     -- clocks differ by a per-clip constant, so the same coordinates come back
     -- today; only this one survives a re-trim.
     --
     -- `ts_sec IS NOT NULL` stays, and stays load-bearing for the same reason it
     -- does in the scored join: it is what excludes the 33,532 track rows
     -- describing road that exists in the original recording and never airs. A
-    -- neighbour is an embedded frame, so it is aired footage by construction and
+    -- neighbor is an embedded frame, so it is aired footage by construction and
     -- the guard costs nothing here -- but dropping it would let an unaired row
     -- win the ±1.5 s race and answer for a frame nobody was shown.
     LEFT JOIN LATERAL (
@@ -510,7 +510,7 @@ def parse_scored(
             mean_cos,
         ) = parts
         if not median_km or int(n) < k:
-            continue  # too few neighbours survived the filter to trust the median
+            continue  # too few neighbors survived the filter to trust the median
         # A round whose circle would be wider than the ceiling is dropped rather
         # than widened: see MAX_RADIUS_M. Floored the other way, because the
         # coordinate is not exact even where the van was stopped.
@@ -612,7 +612,7 @@ def rank(scored: list[dict], weight: float) -> list[dict]:
 
     What the two signals are and why both: README, "The second signal:
     distinctiveness". Combined by *percentile* rather than by value, because
-    kilometres and cosine distances share no scale -- a weight applied to the raw
+    kilometers and cosine distances share no scale -- a weight applied to the raw
     numbers would mean something different for every pool.
 
     The default weight is 0.25 rather than an even split, from sweeping it on a
@@ -626,7 +626,7 @@ def rank(scored: list[dict], weight: float) -> list[dict]:
 
     Half and half buys four more states and keeps climbing on distinctiveness,
     but it pays in rounds nobody can answer: a worst case of 1144 km is a clip
-    whose visual neighbours average a thousand kilometres away, and the set goes
+    whose visual neighbors average a thousand kilometers away, and the set goes
     from a third hard to nearly half hard. At 0.25 the set beats the shipped one
     on every axis at once, locatability included -- spreading a set out turns
     out to *improve* how locatable it is, because it stops the selection piling
@@ -1148,7 +1148,7 @@ def main() -> int:
         "--min-spacing",
         type=float,
         default=NEAR_KM,
-        help="kilometres a round must sit from every other round in the set. "
+        help="kilometers a round must sit from every other round in the set. "
         "0 turns the spacing off. See select() for what it is protecting "
         "against.",
     )
@@ -1171,7 +1171,7 @@ def main() -> int:
         "--max-radius",
         type=float,
         default=MAX_RADIUS_M,
-        help="metres of road a round may cover before it is dropped rather than "
+        help="meters of road a round may cover before it is dropped rather than "
         "answered with a wider circle. See MAX_RADIUS_M.",
     )
     ap.add_argument(
@@ -1315,7 +1315,7 @@ def main() -> int:
             continue
         # `image` rather than `clip`: this string is the primary key of D1's
         # `answers` table and a column of `plays`, so renaming it is a migration
-        # against live rows for no behavioural gain. A regeneration that resets
+        # against live rows for no behavioral gain. A regeneration that resets
         # `plays` is the cheap moment to rename it, if ever.
         image = f"clips/{name}"
         # What the browser gets. The two scores stay -- median_km drives the
@@ -1350,7 +1350,7 @@ def main() -> int:
                 # trimmed clips once a trim point is corrected.
                 "source_ts_sec": row["source_ts"],
                 "clip_ts_sec": row["ts"],
-                # How wide the answer really is, in metres.
+                # How wide the answer really is, in meters.
                 "radius_m": row["radius_m"],
             }
         )

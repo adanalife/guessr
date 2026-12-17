@@ -74,7 +74,7 @@ export function isOpen(date, now = new Date()) {
 
 // The most recent date whose board can no longer change -- what a board on the
 // stream renders. Three dates are open at once, so "today" is not a single
-// answer, and the alternative (show the streamer's own date, labelled
+// answer, and the alternative (show the streamer's own date, labeled
 // in-progress) puts a board on screen that can still reorder while it is up.
 // A board is worth broadcasting when it is final.
 //

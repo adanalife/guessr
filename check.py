@@ -288,7 +288,7 @@ def main() -> int:
     by_km = sorted(r["median_km"] for r in rounds)
     t1, t2 = by_km[len(by_km) // 3], by_km[2 * len(by_km) // 3]
     band_line = (
-        f"    difficulty terciles (median neighbour km): {t1:g} / {t2:g} -- "
+        f"    difficulty terciles (median neighbor km): {t1:g} / {t2:g} -- "
         f"the easy, medium and hard thirds of this set"
     )
 
@@ -325,7 +325,7 @@ def main() -> int:
     # Worth eyeballing: the corpus tops out past 4000 km, so a max anywhere near
     # that means the locatability filter stopped biting.
     print(
-        f"    locatability (median neighbour km): best {spread[0]:g}, "
+        f"    locatability (median neighbor km): best {spread[0]:g}, "
         f"median {spread[len(spread) // 2]:g}, worst {spread[-1]:g}"
     )
     print(band_line)
@@ -341,7 +341,7 @@ def main() -> int:
     # near-identical twins elsewhere in the corpus, i.e. road a human can't place.
     cos = sorted(r["mean_cos"] for r in rounds)
     print(
-        f"    distinctiveness (mean neighbour cosine): least {cos[0]:g}, "
+        f"    distinctiveness (mean neighbor cosine): least {cos[0]:g}, "
         f"median {cos[len(cos) // 2]:g}, most {cos[-1]:g}"
     )
     if media:

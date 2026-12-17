@@ -53,7 +53,7 @@
      no map means no way to answer, so a CDN outage is a total outage, and there
      is no fallback a static page could take. Same reasoning as the ET Book
      faces below. Byte-identical to what unpkg serves for 1.9.4; bump by
-     replacing web/leaflet/ wholesale from the npm tarball. Licence travels with
+     replacing web/leaflet/ wholesale from the npm tarball. License travels with
      it in web/leaflet/LICENSE. -->
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <!-- The faces, the palette and the button styling the admin page shares. -->
@@ -91,9 +91,9 @@
   #about .links { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
   #about .links svg { width: 1em; height: 1em; vertical-align: -.13em;
                       margin-right: .35em; fill: currentColor; }
-  #build, #licence { color: var(--color-muted); font-size: .9em; }
+  #build, #license { color: var(--color-muted); font-size: .9em; }
   #build { border-top: 1px solid var(--color-border); padding-top: .6rem; margin-bottom: 0; }
-  #licence { margin: .4rem 0 0; }
+  #license { margin: .4rem 0 0; }
   /* Sized down from the footer's action buttons: this belongs to the build
      line, not to the game. */
   #reset, #reroll, #link { font-size: inherit; padding: .1rem .5rem; }
@@ -106,7 +106,7 @@
      the usual polarity that way — phone cameras read inverted codes, and a
      phone camera is the only thing scanning this. Quiet zone is the four
      modules the spec asks for, carried by the SVG's own margin so it takes the
-     ground colour too. */
+     ground color too. */
   #qr { display: block; width: 9rem; height: 9rem; }
   /* biome-ignore lint/style/noDescendingSpecificity: the more specific selector it trails is #about's, a different subtree */
   #qr svg { display: block; width: 100%; height: 100%; }
@@ -183,7 +183,7 @@
      one rule covers the tall half-window pane and a phone's short one.
      `safe center` and not plain `center`: centring is what's wanted while the
      tiles fit, but a plain `center` that overflows its own scroll container
-     centres the overflow too, and the half above the top is not in the
+     centers the overflow too, and the half above the top is not in the
      scrollable area at all — on a phone that put the first tile 456px above
      the scrollport with nothing to scroll to it. `safe` falls back to `start`
      exactly when it overflows, which is the only time it was wrong. */
@@ -193,7 +193,7 @@
   /* A button, not a figure: each tile reopens its round, and the element that
      does that should be focusable and Enter-operable for free. */
   /* align-self, and it is load-bearing rather than tidiness: a grid item
-     stretches to its row by default, a button centres its own content
+     stretches to its row by default, a button centers its own content
      vertically, and the badge is positioned against the button — so one taller
      cell in the row pushed a thumbnail down while its badge stayed at the top
      and came off the picture entirely. Not stretching means the button is always
@@ -216,9 +216,9 @@
   #sheet .live { position: relative; line-height: 0; }
   #sheet .live iframe { width: 100%; aspect-ratio: 16 / 9; display: block;
                         border: 0; border-radius: 4px; }
-  /* Same number and same band colour as the pin on the map, which is the only
+  /* Same number and same band color as the pin on the map, which is the only
      thing tying a thumbnail to the answer it belongs to.
-     The badges here and on the map keep fixed colours and a sans face rather
+     The badges here and on the map keep fixed colors and a sans face rather
      than following the theme: both sit on top of footage or a map tile,
      neither of which changes with it, and at 11px ET Book is mush. */
   #sheet .cap { position: absolute; top: 4px; left: 4px;
@@ -275,7 +275,7 @@
                             width: 22rem; height: 15rem;
                             border-radius: 8px; overflow: hidden;
                             /* Unthemed, like the badges: this floats on the
-                               frame, and a border in the page's own colours
+                               frame, and a border in the page's own colors
                                vanishes into whatever the footage happens to
                                be. */
                             border: 2px solid #0006;
@@ -284,7 +284,7 @@
     main.minimap.wide #mapwrap { width: min(60%, 46rem); height: 78%; }
   }
   /* End-of-game pins. A bare className replaces Leaflet's own div-icon styling
-     (white square, grey border) rather than layering on top of it. */
+     (white square, gray border) rather than layering on top of it. */
   .pin span { display: block; width: 22px; height: 22px; box-sizing: border-box;
               border: 2px solid #111; border-radius: 50%; color: #111;
               text-align: center;
@@ -414,12 +414,12 @@
       <p id="build" hidden><span id="buildlabel" hidden><span data-i18n>Running</span> <a id="version"
         href="https://github.com/adanalife/guessr/blob/main/CHANGELOG.md"></a></span>
         <button type="button" id="reset" class="secondary" hidden data-i18n>Reset saved state</button></p>
-      <!-- The footage is not under the repo's MIT licence, and a licence file
+      <!-- The footage is not under the repo's MIT license, and a license file
            cannot speak to anyone who never opens the repo — which is nearly
            everyone who plays. LICENSE-CONTENT is the long version. Outside
            #build because that hides itself until version.json says something,
            and this line is true either way. -->
-      <p id="licence" data-i18n>Dashcam footage ©&nbsp;A Dana Life, all rights reserved</p>
+      <p id="license" data-i18n>Dashcam footage ©&nbsp;A Dana Life, all rights reserved</p>
     </div>
   </details>
 </header>
@@ -489,7 +489,7 @@
               aria-label="Zoom in" data-i18n-attr="title aria-label">+</button>
       <button type="button" id="zout" title="Zoom out" aria-label="Zoom out" data-i18n-attr="title aria-label">&minus;</button>
       <!-- The glyphs carry U+FE0E, the text variation selector, or a platform
-           with emoji for these code points renders two coloured cartoons in a
+           with emoji for these code points renders two colored cartoons in a
            row of monochrome map controls. The label is set from the video's own
            play/pause events rather than on click, so it stays honest when
            playback stops for a reason the page didn't ask for — an autoplay
@@ -699,7 +699,7 @@ const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 // OSM's public servers with no key and no fallback, so the ways this happens
 // are all outside the game -- the player's connection, a captive portal, or
 // OSM declining to serve us -- and the symptom is identical to a map that is
-// simply grey here: a pin on an empty background, with nothing saying whether
+// simply gray here: a pin on an empty background, with nothing saying whether
 // waiting would help.
 //
 // Three failures rather than one, because a single tile 404s at the edge of the
@@ -896,7 +896,7 @@ pane.addEventListener('pointermove', e => {
     const [a, b] = [...pointers.values()];
     if (pinch) zoom((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch);
     pinch = d;
-    // ponytail: a pinch zooms about its centre but does not also pan with it.
+    // ponytail: a pinch zooms about its center but does not also pan with it.
     // Add the drag term if two-finger repositioning turns out to feel stuck.
   } else if (ready()) {
     draw(panView(view, frameSize(), boxSize(), now[0] - prev[0], now[1] - prev[1]));
@@ -1016,9 +1016,9 @@ async function reveal() {
   if (mode === 'daily') saveProgress();
 
   // The round's band color, matching its square and the end-of-game board.
-  const { colour } = bandFor(pts);
-  const pin = L.circleMarker(truth, { radius: 8, color: colour, fillOpacity: .9 }).addTo(map);
-  const line = L.polyline([at, truth], { color: colour, dashArray: '5 6' }).addTo(map);
+  const { color } = bandFor(pts);
+  const pin = L.circleMarker(truth, { radius: 8, color: color, fillOpacity: .9 }).addTo(map);
+  const line = L.polyline([at, truth], { color: color, dashArray: '5 6' }).addTo(map);
   marks.push(pin, line);
   // The answer is on the map now, so stop making the player hover to read it.
   // Before the fit rather than after: growing the box afterwards would leave the
@@ -1088,7 +1088,7 @@ async function startDaily() {
 }
 
 // The end-of-game map: all five rounds at once, each guess joined to its truth
-// in the colour of its square, so the board reads the way the share string
+// in the color of its square, so the board reads the way the share string
 // does. This is the screen worth screenshotting, and per-round it is the only
 // place the five answers are ever visible together.
 function showSummary(rounds, played, res) {
@@ -1099,16 +1099,16 @@ function showSummary(rounds, played, res) {
   rounds.forEach((r, i) => {
     const from = played[i];
     if (!from || r.lat == null) return;
-    const truth = [r.lat, r.lng], colour = bandFor(res[i]).colour;
+    const truth = [r.lat, r.lng], color = bandFor(res[i]).color;
     marks.push(
-      L.polyline([from, truth], { color: colour, weight: 4, dashArray: '6 7' }).addTo(map),
-      L.circleMarker(from, { radius: 5, color: colour, weight: 3, fillOpacity: .9 }).addTo(map),
+      L.polyline([from, truth], { color: color, weight: 4, dashArray: '6 7' }).addTo(map),
+      L.circleMarker(from, { radius: 5, color: color, weight: 3, fillOpacity: .9 }).addTo(map),
       // Numbered rather than a tooltip: five identical pins are unreadable, and
       // a hover target is no use to the half of players on a phone.
       L.marker(truth, {
         icon: L.divIcon({
           className: 'pin',
-          html: `<span style="background:${colour}">${i + 1}</span>`,
+          html: `<span style="background:${color}">${i + 1}</span>`,
           iconSize: [22, 22],
           iconAnchor: [11, 11],
         }),
@@ -1126,17 +1126,17 @@ function showSummary(rounds, played, res) {
   return seen.length > 0;
 }
 
-// Every round ever played, on one map. Colour here means which game a round
+// Every round ever played, on one map. Color here means which game a round
 // came from, not how well it scored — across a few hundred rounds "how much of
 // this is the daily" is the question the map can answer and the per-round band
-// isn't. The band still owns the colour everywhere it means something: the
+// isn't. The band still owns the color everywhere it means something: the
 // share string and the end-of-game map.
-const DAILY_COLOUR = '#4ade80', PRACTICE_COLOUR = '#7dd3fc';
+const DAILY_COLOR = '#4ade80', PRACTICE_COLOR = '#7dd3fc';
 
-// A swatch rather than colouring the label text: to be a legend at all the
-// colour has to be exactly the line's, and both line colours are chosen to read
+// A swatch rather than coloring the label text: to be a legend at all the
+// color has to be exactly the line's, and both line colors are chosen to read
 // on map tiles — as text on the page they wash out, badly on the light theme.
-const swatch = colour => `<span class="swatch" style="background:${colour}"></span>`;
+const swatch = color => `<span class="swatch" style="background:${color}"></span>`;
 
 function showHistory() {
   clearMarks();
@@ -1150,12 +1150,12 @@ function showHistory() {
 
   const rounds = loadHistory();
   rounds.forEach(([glat, glng, tlat, tlng, , wasDaily]) => {
-    const colour = wasDaily ? DAILY_COLOUR : PRACTICE_COLOUR;
+    const color = wasDaily ? DAILY_COLOR : PRACTICE_COLOR;
     marks.push(
       L.polyline([[glat, glng], [tlat, tlng]],
-        { color: colour, weight: 1, opacity: .5 }).addTo(map),
+        { color: color, weight: 1, opacity: .5 }).addTo(map),
       L.circleMarker([tlat, tlng],
-        { radius: 3, color: colour, weight: 1, fillOpacity: .9 }).addTo(map),
+        { radius: 3, color: color, weight: 1, fillOpacity: .9 }).addTo(map),
     );
   });
 
@@ -1166,7 +1166,7 @@ function showHistory() {
   const daily = rounds.filter(r => r[5]).length;
   result.innerHTML = t('<b>{n}</b> rounds — {daily}<b>{d} daily</b>, {practice}<b>{p} practice</b>. Each line runs from your guess to the truth.', {
     n: rounds.length, d: daily, p: rounds.length - daily,
-    daily: swatch(DAILY_COLOUR), practice: swatch(PRACTICE_COLOUR),
+    daily: swatch(DAILY_COLOR), practice: swatch(PRACTICE_COLOR),
   });
 }
 
@@ -1188,7 +1188,7 @@ function showSheet(rounds, played, res) {
       <video src="${r.image}#t=1" preload="metadata" muted playsinline
              aria-label="${t('Round {n}', { n: i + 1 })}${r.state ? `, ${r.state} ${r.filmed}` : ''}"></video>
       <span class="cap">
-        <span class="n" style="background:${bandFor(res[i]).colour}">${i + 1}</span>
+        <span class="n" style="background:${bandFor(res[i]).color}">${i + 1}</span>
         ${r.state ? `${r.state} &middot; ` : ''}${res[i].toLocaleString()}
       </span>
     </button>`).join('') + LIVE_TILE;
@@ -1276,7 +1276,7 @@ el('sheet').addEventListener('click', e => {
   // the clip opens and the map stays on whatever it was showing.
   if (r.lat == null) return;
   const truth = [r.lat, r.lng];
-  // A save from before guesses were recorded has no line to frame, so centre
+  // A save from before guesses were recorded has no line to frame, so center
   // on the answer instead of fitting a pair that doesn't exist.
   if (sheetGuesses[i]) {
     map.fitBounds(L.latLngBounds([sheetGuesses[i], truth]),

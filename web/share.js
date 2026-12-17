@@ -45,13 +45,13 @@ export const HOME_URL = 'https://guessr.dana.lol';
 export const BANDS = [
   // Violet rather than a deeper green. The rest of the table is a gradient
   // (green good, gray bad) and a fifth green would have to be read against its
-  // neighbour to mean anything; off the gradient entirely, it means "not on
+  // neighbor to mean anything; off the gradient entirely, it means "not on
   // this scale" at a glance, on a map tile as well as in a paste.
-  { min: 4989, square: '🏆', colour: '#c084fc' },
-  { min: 4000, square: '🟩', colour: '#4ade80' },
-  { min: 2500, square: '🟨', colour: '#facc15' },
-  { min: 1000, square: '🟧', colour: '#fb923c' },
-  { min: 0, square: '⬜', colour: '#9ca3af' },
+  { min: 4989, square: '🏆', color: '#c084fc' },
+  { min: 4000, square: '🟩', color: '#4ade80' },
+  { min: 2500, square: '🟨', color: '#facc15' },
+  { min: 1000, square: '🟧', color: '#fb923c' },
+  { min: 0, square: '⬜', color: '#9ca3af' },
 ];
 
 export const bandFor = pts => BANDS.find(b => pts >= b.min);

@@ -252,7 +252,7 @@ private func chat(userID: String = "2914196", capacity: Int = 300) -> TwitchChat
     // A platform with no palette of its own, or none named, takes the shared one.
     #expect(usernameColorHex("kate", platform: "kick") == "#ff7eb3")
     #expect(usernameColorHex("kate", platform: nil) == "#ff7eb3")
-    // Hashed lowercased, so a display-cased name is the same colour.
+    // Hashed lowercased, so a display-cased name is the same color.
     #expect(usernameColorHex("Kate") == "#9ee493")
     #expect(usernameColorHex("kate", isBroadcaster: true) == "#ffc857")
     #expect(usernameColorHex("nightbot") == nil)

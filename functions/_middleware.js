@@ -9,7 +9,7 @@
 //
 // /clips/ is not forwarded: `clips/[[path]].js` streams it from R2 in JS. A
 // clip needs no Python, and a broken Python isolate (below) fails every range
-// request a video player makes, which reads as a grey pane on a phone.
+// request a video player makes, which reads as a gray pane on a phone.
 const FORWARDED = ['/api/', '/admin/'];
 
 // A Python Worker isolate can come up broken: Pyodide's startup throws
