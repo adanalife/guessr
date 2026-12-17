@@ -328,7 +328,17 @@ async def test_board_note_open_date() -> None:
             "guess_lat, guess_lng) VALUES (?, ?, ?, 10.0, ?, ?, '2026-08-04 11:00:00', 40.0, -121.0)",
             (today, player, IMAGES[0], points, handle),
         )
+    # The smoke run's game (its pin is exactly 40, -100) would sit between the
+    # two: listed, it would push the third player to a rank the boards, which
+    # leave it out, give to nobody.
+    d.conn.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, handle, played_at, "
+        "guess_lat, guess_lng) VALUES (?, 'smoke', ?, 10.0, 2000, 'Midnight Lookout', "
+        "'2026-08-04 11:00:00', 40, -100)",
+        (today, IMAGES[0]),
+    )
     listed = (await plays(d, OWNER, {"date": today}))[1]["players"]
+    assert [p["name"] for p in listed] == ["Amber Basin", "Dusty Ford"], listed
     for rank, player in enumerate(listed, 1):
         q = {"date": today, "rank": str(rank)}
         status, body, _ = await board_note(d, OWNER, q, NOW)

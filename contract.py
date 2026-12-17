@@ -307,7 +307,8 @@ def score(images, first_images):
         error(post(f"{name} is a 400", 400, "/api/score", body))
     error(post("a body that is not JSON is a 400", 400, "/api/score", raw=b"not json"))
 
-    play = {"lat": 40, "lng": -100, "player_id": PHONE}
+    # Off 40, -100, the smoke run's marker: these plays are read back as a person's.
+    play = {"lat": 41, "lng": -100, "player_id": PHONE}
     error(
         post(
             "a closed date is refused",
