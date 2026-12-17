@@ -26,7 +26,7 @@ assert.equal(new Set(mins).size, mins.length, 'two bands share a cutoff');
 // A duplicate square or color would make two bands indistinguishable on the
 // share string and on the end-of-game map respectively.
 assert.equal(new Set(BANDS.map(b => b.square)).size, BANDS.length, 'two bands share a square');
-assert.equal(new Set(BANDS.map(b => b.colour)).size, BANDS.length, 'two bands share a colour');
+assert.equal(new Set(BANDS.map(b => b.color)).size, BANDS.length, 'two bands share a color');
 
 // Every band has to be reachable by a real score, or it is decoration.
 const reachable = new Set();

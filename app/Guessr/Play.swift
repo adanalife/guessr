@@ -880,7 +880,7 @@ struct ProgressSquares: View {
 
 /// The reveal: the points as the headline, the place under them, painted in the
 /// round's band color so the score reads before the number does. Only orange
-/// and up are painted: a grey round keeps a plain outline, so color on the card
+/// and up are painted: a gray round keeps a plain outline, so color on the card
 /// always means a good round.
 struct RevealCard: View {
     let round: PlayedRound

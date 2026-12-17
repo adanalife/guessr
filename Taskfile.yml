@@ -264,7 +264,7 @@ tasks:
   # rounds:prod:push: production is reached only through the top-up below, whose
   # contract (never inside the review window, never a clip the tier holds, only
   # what is missing) is exactly what a bare push of a fresh rounds.sql would not
-  # honour.
+  # honor.
   rounds:stage:push:
     desc: Seed rounds.sql (the pool and the schedule) into the staging D1
     cmds:
@@ -350,7 +350,7 @@ tasks:
   #
   # NAME is published: it replaces that player's own name everywhere one renders,
   # including the stream overlay. NOTE is not, and no endpoint reads it -- it is
-  # for recognising a player without announcing what you recognised them by. So
+  # for recognizing a player without announcing what you recognized them by. So
   # NOTE alone is the private option, and both together is "call them this, and
   # here is why".
   #

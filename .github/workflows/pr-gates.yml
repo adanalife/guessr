@@ -94,7 +94,7 @@ jobs:
       # smoke.sh measures a *deployed* clip's aspect ratio against every tier,
       # which is the assertion that catches an uncropped HUD, i.e. the answer
       # printed across the footage. test_check_main.py below pins check.py's own
-      # behaviour.
+      # behavior.
       #
       # Thinner than a gate over committed bytes, knowingly: it is the price of
       # taking the deploy out of publishing a round set.
