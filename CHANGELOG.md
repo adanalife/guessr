@@ -4,6 +4,16 @@ What changed in the game, release by release. Newest first.
 
 <!-- towncrier release notes start -->
 
+## v1.53.0 — 2026-12-17
+
+### Changed
+
+- `TwitchAuth` takes a `minInterval` (one second unless set), so a test against a stub no longer waits a second per poll. ([#608](https://github.com/adanalife/guessr/pull/608))
+
+### Fixed
+
+- The owner's view of a day in play no longer lists the daily health check as a player, so a note or star lands on the player it was meant for. ([#611](https://github.com/adanalife/guessr/pull/611))
+
 ## v1.52.2 — 2026-12-14
 
 ### Behind the scenes
