@@ -252,9 +252,10 @@ cand AS (
              cos(radians(vc.lat))*cos(radians(COALESCE(ahead.lat, vc.lat)))*
              power(sin(radians(COALESCE(ahead.lng, vc.lng) - vc.lng)/2), 2)
            )) AS travel_m
-    -- `source = 'ocr'` keeps only the moments the dashcam actually printed on the
-    -- frame, excluding the rows interpolation filled in -- so the answer is a
-    -- coordinate read off the picture the player is looking at.
+    -- `source IN ('ocr', 'gps')` keeps only the moments the dashcam measured --
+    -- printed on the frame, or recorded in the original's GPS block for that
+    -- second -- excluding the rows interpolation filled in, so the answer is
+    -- the camera's own fix for the picture the player is looking at.
     FROM video_coords vc
     -- What the round is scored on. The two scores are similarity over
     -- `frame_embeddings`, so a moment with no embedding near it cannot be ranked
@@ -302,7 +303,7 @@ cand AS (
     -- 224 of them sit within EMBED_WINDOW_SEC of an aired embedding on the source
     -- clock, so relaxing this grades a player on footage they were never shown.
     -- The cut stays clip-relative for the same reason (`-ss ts`).
-    WHERE vc.video_id = p.id AND vc.source = 'ocr' AND vc.ts_sec > 15
+    WHERE vc.video_id = p.id AND vc.source IN ('ocr', 'gps') AND vc.ts_sec > 15
     ORDER BY random()
     LIMIT :per_clip
   ) f
