@@ -347,9 +347,12 @@ struct PlayView: View {
             // joined, carries on from where it got to. Best effort: a miss here
             // only means starting from what this device remembers. Seeded
             // before `day` is set, so the first round shown is the right one.
-            if progress.played.count < loaded.rounds.count,
-                let recorded = try? await client.progress(on: date, for: player)
-            {
+            let recorded =
+                progress.played.count < loaded.rounds.count ? try? await client.progress(on: date, for: player) : nil
+            // `try?` swallows a cancellation, and by now a new player's or
+            // date's load has reset `progress`: this day is not theirs.
+            guard !Task.isCancelled else { return }
+            if let recorded {
                 progress = progress.seeded(from: recorded, in: loaded)
                 Saved.progress = progress
             }
