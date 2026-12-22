@@ -6,6 +6,9 @@ import Testing
 #if canImport(FoundationNetworking)
     import FoundationNetworking
 #endif
+#if canImport(SwiftUI)
+    import SwiftUI
+#endif
 
 private func fixture(_ name: String) throws -> Data {
     let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
@@ -298,6 +301,29 @@ private func chat(userID: String = "2914196", capacity: Int = 300) -> TwitchChat
     #expect(user.createdAt == Date(timeIntervalSince1970: 1_481_747_548))
     #expect(try await helix.user(id: "404") == nil)
 }
+
+#if canImport(SwiftUI)
+    // Both call shapes compile: the plain card another package already
+    // builds with two trailing closures, and the one with every slot filled.
+    @MainActor @Test func aUserCardTakesItsSlotsOrNone() {
+        _ = UserCard(displayName: "RoadWatcher", login: "roadwatcher", recent: []) {
+            nil
+        } details: {
+            let facts = [UserFact("Miles", "12.0")]
+            return facts
+        }
+        _ = UserCard(
+            displayName: "RoadWatcher", login: "roadwatcher", badges: ["bot"], subtitles: ["formerly rw"], recent: [],
+            reread: 1
+        ) {
+            nil
+        } details: {
+            []
+        } extras: {
+            Text("actions")
+        }
+    }
+#endif
 
 @MainActor @Test func aDroppedSendIsAnError() async {
     await #expect(throws: TwitchChatError.dropped("duplicate message")) { try await chat().helix.send("hi") }

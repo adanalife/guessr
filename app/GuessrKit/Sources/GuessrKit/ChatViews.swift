@@ -318,32 +318,48 @@ public struct UserFact: Hashable, Identifiable, Sendable {
         }
     }
 
-    /// A chatter's card, from a tap on their line: avatar, how long they have
-    /// been on Twitch, and what they have said in this session. `recent` is
-    /// their lines' text from the log, oldest first — the ring, not an API, so
-    /// it is only what this device saw. `load` reads the profile; until it
-    /// answers, or if it fails, the card shows the name it was opened with.
-    /// `details` reads what the app knows of the chatter beyond Twitch — its
-    /// own stats, say — drawn as label/value rows under the name.
-    public struct UserCard: View {
+    /// A chatter's card, from a tap on their line, in the order every card
+    /// of theirs shares: who they are, what the app knows of them, what they
+    /// have said in this session, the app's own content, then the way out to
+    /// Twitch. `recent` is their lines' text from the log, oldest first — the
+    /// ring, not an API, so it is only what this device saw. `load` reads the
+    /// profile; until it answers, or if it fails, the card shows the name it
+    /// was opened with. `details` reads what the app knows of the chatter
+    /// beyond Twitch — its own stats, say — drawn as label/value rows.
+    ///
+    /// `badges` are short tags beside the name (a star, "bot") and
+    /// `subtitles` are lines under it (a former name). A change to `reread`
+    /// reads `details` again and leaves the profile and avatar alone.
+    /// `extras` is the app's own content — its actions, say — drawn above the
+    /// footer.
+    public struct UserCard<Extras: View>: View {
         var displayName: String
         var login: String
+        var badges: [String]
+        var subtitles: [String]
         var recent: [String]
+        var reread: Int
         var load: () async -> TwitchUser?
         var details: () async -> [UserFact]
+        var extras: Extras
         @State private var user: TwitchUser?
         @State private var avatar: Image?
         @State private var facts: [UserFact] = []
 
         public init(
-            displayName: String, login: String, recent: [String], load: @escaping () async -> TwitchUser?,
-            details: @escaping () async -> [UserFact] = { [] }
+            displayName: String, login: String, badges: [String] = [], subtitles: [String] = [], recent: [String],
+            reread: Int = 0, load: @escaping () async -> TwitchUser?,
+            details: @escaping () async -> [UserFact] = { [] }, @ViewBuilder extras: () -> Extras
         ) {
             self.displayName = displayName
             self.login = login
+            self.badges = badges
+            self.subtitles = subtitles
             self.recent = recent
+            self.reread = reread
             self.load = load
             self.details = details
+            self.extras = extras()
         }
 
         public var body: some View {
@@ -357,17 +373,24 @@ public struct UserFact: Hashable, Identifiable, Sendable {
                         .clipShape(Circle())
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(user?.displayName ?? displayName).font(.headline)
-                        if let user {
-                            Text("On Twitch since \(user.createdAt.formatted(.dateTime.month(.wide).year()))", bundle: .module)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                        HStack(spacing: 6) {
+                            Text(user?.displayName ?? displayName).font(.headline)
+                            ForEach(badges, id: \.self) { badge in
+                                Text(badge)
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(.quaternary, in: .capsule)
+                            }
                         }
-                    }
-                    Spacer()
-                    if let url = URL(string: "https://www.twitch.tv/\(login)") {
-                        Link(destination: url) { Image(systemName: "arrow.up.right.square") }
-                            .accessibilityLabel(String(localized: "Open \(displayName) on Twitch", bundle: .module))
+                        Group {
+                            if let user {
+                                Text("On Twitch since \(user.createdAt.formatted(.dateTime.month(.wide).year()))", bundle: .module)
+                            }
+                            ForEach(subtitles, id: \.self) { Text($0) }
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     }
                 }
                 if !facts.isEmpty {
@@ -391,6 +414,13 @@ public struct UserFact: Hashable, Identifiable, Sendable {
                         }
                     }
                 }
+                extras
+                if let url = URL(string: "https://www.twitch.tv/\(login)") {
+                    Link(destination: url) {
+                        Label(String(localized: "Open \(displayName) on Twitch", bundle: .module), systemImage: "arrow.up.right.square")
+                    }
+                    .font(.subheadline)
+                }
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -398,7 +428,21 @@ public struct UserFact: Hashable, Identifiable, Sendable {
                 user = await load()
                 if let url = user?.profileImage { avatar = await remoteImage(url, scale: 1) }
             }
-            .task { facts = await details() }
+            .task(id: reread) { facts = await details() }
+        }
+    }
+
+    extension UserCard where Extras == EmptyView {
+        /// A card with nothing of the app's own above the footer.
+        public init(
+            displayName: String, login: String, badges: [String] = [], subtitles: [String] = [], recent: [String],
+            reread: Int = 0, load: @escaping () async -> TwitchUser?,
+            details: @escaping () async -> [UserFact] = { [] }
+        ) {
+            self.init(
+                displayName: displayName, login: login, badges: badges, subtitles: subtitles, recent: recent,
+                reread: reread, load: load, details: details
+            ) { EmptyView() }
         }
     }
 #endif

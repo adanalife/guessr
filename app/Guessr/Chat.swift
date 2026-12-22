@@ -734,10 +734,15 @@ private func shortAge(_ then: Date, now: Date = .now) -> String {
 
 #Preview("User card") {
     UserCard(
-        displayName: "RoadWatcher", login: "roadwatcher", recent: ["where is this?", "looks like Utah Kappa"]
+        displayName: "RoadWatcher", login: "roadwatcher", badges: ["★", "bot"], subtitles: ["formerly road_watcher"],
+        recent: ["where is this?", "looks like Utah Kappa"]
     ) {
         TwitchUser(
             id: "11", login: "roadwatcher", displayName: "RoadWatcher",
             profileImageUrl: "", createdAt: Date(timeIntervalSince1970: 1_481_747_548))
+    } details: {
+        [UserFact("Miles", "1,204.5")]
+    } extras: {
+        Button("Time out") {}
     }
 }
