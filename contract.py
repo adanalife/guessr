@@ -169,6 +169,7 @@ ADMIN = [
     ("POST", "/admin/review"),
     ("GET", f"/admin/month?month={TODAY.isoformat()[:7]}"),
     ("GET", f"/admin/plays?date={TODAY}"),
+    ("GET", "/admin/guesses"),
     ("GET", "/admin/players"),
     ("POST", "/admin/players"),
     ("GET", f"/admin/board-note?board=daily&date={FIRST}&rank=1"),
@@ -683,6 +684,11 @@ def admin_reads():
     # surfaces, so even the owner gets nothing there.
     get("the admin root serves no page, owner included", 404, "/admin/")
     error(get("a preview with no date is refused", 400, "/admin/day"))
+    pins = get("every person's guess reads as a bare pair", 200, "/admin/guesses")
+    assert pins.header("cache-control") == "no-store", pins.header("cache-control")
+    pairs = pins.json["guesses"]
+    assert all(len(g) == 2 for g in pairs), pins.json
+    assert [40.0, -100.0] not in pairs, "the smoke run's pin is among the guesses"
     error(
         get(
             "a preview of an unscheduled date is 404", 404, "/admin/day?date=2099-01-01"

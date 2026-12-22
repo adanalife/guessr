@@ -15,6 +15,7 @@ from server.admin_players import (
     MAX_NOTE,
     board_marks,
     board_note,
+    all_guesses,
     group,
     note_player,
     players,
@@ -85,6 +86,7 @@ async def test_gate() -> None:
             players(d, who),
             note_player(d, who, {"player_id": REGULAR, "note": "leaked"}),
             plays(d, who, {"date": "nonsense"}),
+            all_guesses(d, who),
             board_note(d, who, {"rank": "1"}, NOW),
             set_board_note(d, who, {"rank": "1"}, {"note": "leaked"}, NOW),
             board_marks(d, who, {"board": "daily"}, NOW),
@@ -428,8 +430,27 @@ async def test_marks() -> None:
     assert (await board_marks(d, OWNER, {"board": "weekly"}, NOW))[0] == 400
 
 
+async def test_all_guesses() -> None:
+    # Bare pairs: the play from before coordinates is skipped rather than served
+    # as null, and the smoke run's pin is left out.
+    d = seeded()
+    d.conn.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, played_at, guess_lat, guess_lng) "
+        "VALUES (?, 'smoke', ?, 10.0, 2000, '2026-08-03 12:00:00', 40.0, -100.0)",
+        (DAY, IMAGES[2]),
+    )
+    status, body, headers = await all_guesses(d, OWNER)
+    assert (status, headers["cache-control"]) == (200, "no-store")
+    assert sorted(body["guesses"]) == [
+        [30.0, -121.0],
+        [41.5, -121.0],
+        [42.5, -121.0],
+    ], body
+
+
 async def main() -> None:
     await test_gate()
+    await test_all_guesses()
     await test_players()
     await test_alias_survives()
     await test_plays()
