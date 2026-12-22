@@ -4,6 +4,21 @@ What changed in the game, release by release. Newest first.
 
 <!-- towncrier release notes start -->
 
+## v1.54.0 — 2026-12-22
+
+### Changed
+
+- A chatter's card puts the link to their Twitch channel at the bottom, under what they have said. ([#617](https://github.com/adanalife/guessr/pull/617))
+
+### Fixed
+
+- A day that was still loading when the date or the player changed can no longer show up over the new one. ([#618](https://github.com/adanalife/guessr/pull/618))
+
+### Behind the scenes
+
+- Round answers can come from the GPS fix the dashcam recorded beside the picture, not only from the coordinate printed on the frame. ([#613](https://github.com/adanalife/guessr/pull/613))
+- `GET /admin/guesses` serves every person's guess as a bare coordinate pair, for a map of where people guess. ([#616](https://github.com/adanalife/guessr/pull/616))
+
 ## v1.53.0 — 2026-12-17
 
 ### Changed
