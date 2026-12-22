@@ -20,7 +20,11 @@ on:
 
 # Never canceled on main, so every push gets to post its figure.
 concurrency:
-  group: pr-gates-${{ github.event.pull_request.number || github.sha }}
+  # A label event gets a group of its own. A PR opened with labels fires `opened`
+  # and one `labeled` per label in the same second; canceling among those can
+  # leave a cancelled `gates / gates` on the head that shadows the green one and
+  # blocks the merge until someone re-runs it.
+  group: pr-gates-${{ github.event.pull_request.number || github.sha }}-${{ contains(github.event.action, 'label') && github.run_id || 'head' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # What the shared gates job reads: the checkout, the PR (title check) and GHCR
