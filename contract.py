@@ -566,6 +566,13 @@ def clips(image):
     assert r.header("allow") == "GET, HEAD", r.header("allow")
 
 
+def event():
+    r = post("an About open is counted", 204, "/api/event", {"kind": "about"})
+    assert r.raw == b"", r.raw
+    error(post("an unknown event is refused", 400, "/api/event", {"kind": "x"}))
+    error(post("an event that is not JSON is refused", 400, "/api/event", raw=b"no"))
+
+
 def gamecenter():
     """The tier under test has no App Store Connect secrets, so a well-formed
     sync is accepted and submits nothing; what it validates is the body.
@@ -1004,6 +1011,7 @@ def main() -> int:
     leaderboard()
     guesses()
     live()
+    event()
     link(desk)
     link_codes()
     gamecenter()

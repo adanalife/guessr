@@ -43,6 +43,7 @@ from server import (
     admin_players,
     clips,
     day,
+    event,
     gamecenter,
     guesses,
     leaderboard,
@@ -95,6 +96,7 @@ ROUTES = [
     ),
     ("/api/progress", "POST", lambda r: progress.progress(r.db, r.body)),
     ("/api/stats", "POST", lambda r: stats.stats(r.db, r.body)),
+    ("/api/event", "POST", lambda r: event.event(r.db, r.body)),
     (
         "/api/gamecenter",
         "POST",

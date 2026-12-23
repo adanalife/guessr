@@ -370,6 +370,14 @@ player just linked to, carries on from there. The id is a credential, so it
 travels in a POST body rather than a query string; the answers come back
 because the player already saw them at the reveal.
 
+### Counting the way to the stream
+
+`POST /api/event {kind}` adds one to today's count of `about` (the About panel
+opened), `twitch` or `youtube` (a click on that stream link), and answers 204.
+The page sends it as a beacon. A number per kind per UTC day is all that is
+stored (`page_events`) -- no player, time or referrer -- and any other kind is
+a 400. `task stats:prod` prints the counts beside each day's players.
+
 ### A player's stats
 
 `POST /api/stats {player_id}` answers that player's whole record as the numbers
