@@ -45,13 +45,15 @@ from server import (
     admin_players,
     clips,
     day,
+    event,
     gamecenter,
     guesses,
     leaderboard,
     link,
+    near,
     progress,
 )
-from server import live, report as reports, rules, score
+from server import live, report as reports, rules, score, stats
 from server.admin_auth import caller, refusal
 
 
@@ -86,6 +88,7 @@ ROUTES = [
     ("/api/guesses", "GET", lambda r: guesses.guesses(r.db, r.params)),
     ("/api/leaderboard", "GET", lambda r: leaderboard.leaderboard(r.db, r.params)),
     ("/api/live", "GET", lambda r: live.live(r.fetch)),
+    ("/api/near", "GET", lambda r: near.near(r.db, r.params)),
     (
         "/api/score",
         "POST",
@@ -94,6 +97,8 @@ ROUTES = [
         ),
     ),
     ("/api/progress", "POST", lambda r: progress.progress(r.db, r.body)),
+    ("/api/stats", "POST", lambda r: stats.stats(r.db, r.body)),
+    ("/api/event", "POST", lambda r: event.event(r.db, r.body)),
     (
         "/api/gamecenter",
         "POST",
@@ -125,6 +130,8 @@ ROUTES = [
         lambda r: admin_players.note_player(r.db, r.who, r.body),
     ),
     ("/admin/plays", "GET", lambda r: admin_players.plays(r.db, r.who, r.params)),
+    ("/admin/player", "GET", lambda r: admin_players.find(r.db, r.who, r.params)),
+    ("/admin/guesses", "GET", lambda r: admin_players.all_guesses(r.db, r.who)),
     (
         "/admin/board-note",
         "GET",

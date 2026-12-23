@@ -16,7 +16,7 @@ Each handler takes the resolved `Caller` (None when nobody signed in) and return
 from server import rules
 from server.admin_auth import NO_STORE, refusal
 from server.guesses import at_rank
-from server.leaderboard import PLACEHOLDER, name_expr, served, standings
+from server.leaderboard import PLACEHOLDER, name_expr, real, served, standings
 
 # A paste that ran away is not a note; the length is the only thing refused.
 MAX_NOTE = 500
@@ -49,7 +49,10 @@ PLAYERS = f"""
 # `answers` is an inner join because 0004 made plays.image reference it.
 # `round_days` is a LEFT JOIN because old plays sit on images never scheduled
 # under their date, and they are the games somebody is most likely asking about.
-# Ordered so grouping is one pass and rounds arrive in the order they were dealt.
+# Ordered so grouping is one pass and rounds arrive in the order they were dealt,
+# or, on a replayed date with no schedule, the order they were played. The
+# smoke run's games are left out as the boards leave them out, so a player's
+# place in this list is the rank /admin/board-note resolves.
 PLAYS = f"""
   SELECT p.player_id,
          {name_expr("p.player_id")} AS name,
@@ -60,14 +63,56 @@ PLAYS = f"""
     JOIN answers a ON a.image = p.image
     LEFT JOIN players n ON n.player_id = p.player_id
     LEFT JOIN round_days d ON d.date = p.date AND d.image = p.image
-   WHERE p.date = ?
-   ORDER BY p.player_id, d.position
+   WHERE p.date = ? AND {real()}
+   ORDER BY p.player_id, d.position, p.played_at
    LIMIT ?"""
 
 ROUND_FIELDS = (
     "position", "image", "state", "km", "points",
     "guess_lat", "guess_lng", "lat", "lng",
 )  # fmt: skip
+
+# A name search answers with a handful of people and their whole history: the
+# owner is looking for one player, and a term loose enough to match more than
+# this is a term to tighten.
+FOUND_ROWS = 10
+MAX_QUERY = MAX_NAME
+
+# Everyone whose name on the boards or whose private label contains the term,
+# most recent first. instr() rather than LIKE, so a `%` or `_` in the term is a
+# character and not a pattern. The smoke run's games are left out, so a total
+# here is the one the boards add up to.
+FIND = f"""
+  SELECT p.player_id,
+         {name_expr("p.player_id")} AS name,
+         n.alias, n.private_name, n.note,
+         COALESCE(n.starred, 0) AS starred,
+         COUNT(DISTINCT p.date) AS days,
+         SUM(p.points) AS points,
+         MAX(p.played_at) AS last_played
+    FROM plays p
+    LEFT JOIN players n ON n.player_id = p.player_id
+   WHERE {real()}
+   GROUP BY p.player_id
+  HAVING instr(lower(COALESCE(name, '')), lower(?1)) > 0
+      OR instr(lower(COALESCE(n.private_name, '')), lower(?1)) > 0
+   ORDER BY last_played DESC
+   LIMIT ?2"""
+
+
+def games_of(ids: list[str]) -> str:
+    """Every round the named players played, newest date first within a player
+    and in dealt order within a date -- PLAYS across dates, for a few people."""
+    return f"""
+  SELECT p.player_id, p.date,
+         d.position, p.image, p.km, p.points, p.guess_lat, p.guess_lng,
+         a.lat, a.lng, a.state
+    FROM plays p
+    JOIN answers a ON a.image = p.image
+    LEFT JOIN round_days d ON d.date = p.date AND d.image = p.image
+   WHERE p.player_id IN ({", ".join("?" * len(ids))}) AND {real()}
+   ORDER BY p.player_id, p.date DESC, d.position, p.played_at
+   LIMIT ?"""
 
 
 def note_problem(note) -> str | None:
@@ -159,6 +204,21 @@ async def players(db, who) -> tuple[int, dict, dict]:
     return 200, {"players": await db.fetchall(PLAYERS, PLAYER_ROWS)}, NO_STORE
 
 
+async def all_guesses(db, who) -> tuple[int, dict, dict]:
+    """GET /admin/guesses -- every pin a person dropped, as a bare [lat, lng]
+    pair, for a map of where people guess. Coordinates only: no date, player or
+    score, so a pair says "here" and nothing else about anyone. The two columns
+    are written together, so one IS NOT NULL also skips every play from before
+    they existed."""
+    if refused := refusal(who):
+        return refused
+    rows = await db.fetchall(
+        "SELECT guess_lat, guess_lng FROM plays "
+        f"WHERE guess_lat IS NOT NULL AND {real('plays')}"
+    )
+    return 200, {"guesses": [[r["guess_lat"], r["guess_lng"]] for r in rows]}, NO_STORE
+
+
 async def note_player(db, who, body) -> tuple[int, dict, dict]:
     """POST /admin/players {player_id, note}"""
     if refused := refusal(who):
@@ -225,14 +285,71 @@ async def plays(db, who, params) -> tuple[int, dict, dict]:
     )
 
 
+def by_date(rows: list[dict], capped: bool) -> dict[str, list[dict]]:
+    """Rows into each player's games, one entry per date. A date the LIMIT cut
+    is dropped rather than shown short, as group() drops a cut player: a total
+    missing a round is a wrong answer. Only the last date can be cut."""
+    out: dict[str, list[dict]] = {}
+    last = None
+    for row in rows:
+        games = out.setdefault(row["player_id"], [])
+        if not games or games[-1]["date"] != row["date"]:
+            games.append({"date": row["date"], "total": 0, "rounds": []})
+        last = games
+        games[-1]["total"] += row["points"]
+        games[-1]["rounds"].append({k: row[k] for k in ROUND_FIELDS})
+    if capped and last:
+        last.pop()
+    return out
+
+
+async def find(db, who, params) -> tuple[int, dict, dict]:
+    """GET /admin/player?name= -- the people a name finds, each with every game
+    they played and their best day. Matched on the name a board shows and on the
+    owner's private label, in any letter case. No player id is served: the
+    caller asked by name and needs nothing to ask again with."""
+    if refused := refusal(who):
+        return refused
+    term = (params.get("name") or "").strip()
+    if not term or len(term) > MAX_QUERY:
+        return (
+            400,
+            {"error": f"expected ?name= of 1 to {MAX_QUERY} characters"},
+            NO_STORE,
+        )
+    found = await db.fetchall(FIND, term, FOUND_ROWS)
+    ids = [p["player_id"] for p in found]
+    rows = await db.fetchall(games_of(ids), *ids, PLAY_ROWS) if ids else []
+    games = by_date(rows, len(rows) == PLAY_ROWS)
+    people = []
+    for p in found:
+        played = games.get(p["player_id"], [])
+        # max() keeps the first of equals, and dates arrive newest first.
+        top = max(played, key=lambda g: g["total"], default=None)
+        people.append(
+            {
+                **{k: v for k, v in p.items() if k != "player_id"},
+                "name": p["name"] or PLACEHOLDER,
+                "starred": bool(p["starred"]),
+                "best": top and {"date": top["date"], "total": top["total"]},
+                "games": played,
+            }
+        )
+    return 200, {"name": term, "players": people}, NO_STORE
+
+
 async def _board_row(db, who, params, now):
     """The row a board+rank names, resolved by the same at_rank() the public
     drilldown uses -- a second answer to "who is #2" would put a note on the
-    wrong person. Returns (refusal, None) or (None, found)."""
+    wrong person. Returns (refusal, None) or (None, found).
+
+    A date still open resolves too, in the order /admin/plays lists it (best
+    total first, player id breaking a tie): the owner reads that day's
+    standings there, and a row of them has to be markable."""
     if refused := refusal(who):
         return refused, None
     board = params.get("board") or "daily"
-    found = await at_rank(db, board, params, now)
+    found = await at_rank(db, board, params, now, open_ok=True)
     if "error" in found:
         return (found["status"], {"error": found["error"]}, NO_STORE), None
     return None, {**found, "board": board}
@@ -296,13 +413,14 @@ async def board_marks(db, who, params, now=None) -> tuple[int, dict, dict]:
     with the owner's marks on it, as [label, private_name, starred], so a
     surface showing the public board can relabel and star it. The label is
     there to be matched against the public row: a running board can reorder
-    between two reads, and a mark must not slide onto the row below."""
+    between two reads, and a mark must not slide onto the row below. A date
+    still open is served, as it is for a single row's note."""
     if refused := refusal(who):
         return refused
     board = params.get("board") or "daily"
     if board not in ("daily", "monthly"):
         return 400, {"error": "board must be daily or monthly"}, NO_STORE
-    period, _, error = await served(db, board, params, now)
+    period, _, error = await served(db, board, params, now, open_ok=True)
     if error:
         return 400, {"error": error}, NO_STORE
     results, names = await standings(db, board, period)

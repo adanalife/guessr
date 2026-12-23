@@ -21,7 +21,7 @@ def seeded() -> Sqlite:
     d = Sqlite().migrate()
     c = d.conn
     # A distinct location per answer, somewhere no guess is, so a truth can't be
-    # mistaken for its neighbour's or for the guess.
+    # mistaken for its neighbor's or for the guess.
     for image, lat, lng in [
         ("a.mp4", 34.11, -118.21),
         ("b.mp4", 37.77, -122.42),
@@ -167,7 +167,7 @@ async def test_guesses() -> None:
 
     for q, error in [
         ({"date": TODAY}, "date has not closed yet"),
-        ({"date": "9999-01-01"}, "date has not closed yet"),
+        ({"date": "2999-01-01"}, "date has not closed yet"),
         ({"date": "2026-2-3"}, "date must be YYYY-MM-DD"),
         ({"date": "2026-02-31"}, "date must be YYYY-MM-DD"),
         ({"board": "monthly", "date": EARLIER}, "date applies to the daily board only"),
@@ -188,5 +188,19 @@ async def test_guesses() -> None:
     assert (status, body) == (404, {"error": "no player at that rank"}), body
 
 
+async def test_dealt_order() -> None:
+    """A day's rows come back in the order the rounds were dealt, whichever the
+    player answered first."""
+    d = seeded()
+    for image, when in (("a.mp4", "09:00:00"), ("b.mp4", "08:00:00")):
+        d.conn.execute(
+            "UPDATE plays SET played_at = ? WHERE player_id = 'p1' AND image = ?",
+            (f"{DAY} {when}", image),
+        )
+    _, body, _ = await guesses(d, {"board": "daily", "rank": "1"}, NOW)
+    assert [r["position"] for r in body["rows"]] == [1, 2], body
+
+
 asyncio.run(test_guesses())
+asyncio.run(test_dealt_order())
 print("ok: the Python /api/guesses matches the contract test_guesses.mjs holds")

@@ -1,5 +1,5 @@
 """GET /api/leaderboard?board=daily[&date=YYYY-MM-DD] | board=monthly[&month=YYYY-MM]
--- the boards, for the Twitch overlay to render.
+| board=best -- the boards, for the Twitch overlay to render.
 
 A read the stream pulls rather than a write the game pushes: the cluster tripbot
 runs in has no inbound path, and a leaderboard is not a reason to open one.
@@ -61,17 +61,27 @@ def in_month(param: str) -> str:
     return f"BETWEEN {param} || '-01' AND {param} || '-31'"
 
 
+# The prod smoke run's games, told apart from a person's by the pin smoke.sh
+# always drops (exactly 40, -100, a point no hand lands on). It plays every day,
+# so left in it heads a quiet day's board and keeps `served` from stepping back
+# past a day only it played. IS rather than =, so a play from before guesses
+# were stored (NULL coordinates) still counts.
+def real(alias: str = "p") -> str:
+    """The SQL test that a play is a person's, not the smoke run's."""
+    return f"NOT ({alias}.guess_lat IS 40 AND {alias}.guess_lng IS -100)"
+
+
 def query(span: str, named: bool = True) -> str:
-    """Both boards: sum a player's points across a span, best first. The span is
-    the only difference -- `= ?` for a day, `in_month` for a month. The
-    player_id tiebreak is what lets a rank name the same player twice.
+    """The daily and monthly boards: sum a player's points across a span, best
+    first. The span is the only difference -- `= ?` for a day, `in_month` for a
+    month. The player_id tiebreak is what lets a rank name the same player twice.
     `named=False` skips the name lookup, for a board read only for its order."""
     name = f",\n         {name_expr('p.player_id')} AS name" if named else ""
     return f"""
   SELECT p.player_id,
          SUM(p.points) AS points{name}
     FROM plays p
-   WHERE p.date {span}
+   WHERE p.date {span} AND {real()}
    GROUP BY p.player_id
    ORDER BY points DESC, p.player_id
    LIMIT ?"""
@@ -79,6 +89,20 @@ def query(span: str, named: bool = True) -> str:
 
 DAILY = query("= ?")
 MONTHLY = query(in_month("?1"))
+
+# The best single days ever played: one row per player per closed date, so a
+# player can hold several places. Open dates are left out for the same reason
+# the daily board refuses them -- their totals still move.
+BEST = f"""
+  SELECT p.player_id,
+         p.date,
+         SUM(p.points) AS points,
+         {name_expr("p.player_id")} AS name
+    FROM plays p
+   WHERE p.date <= ? AND {real()}
+   GROUP BY p.date, p.player_id
+   ORDER BY points DESC, p.date, p.player_id
+   LIMIT ?"""
 
 # The board each row's `prev` rank is read from: the day before, or the running
 # month without its newest closed day and anything still open. Deep enough that
@@ -89,12 +113,24 @@ PREV_ROWS = 1000
 PREV_DAILY = query("= ?", named=False)
 PREV_MONTHLY = query(in_month("?1") + " AND p.date < ?2", named=False)
 
-# The newest date anyone played, at or before a cutoff. plays_by_date_points
+# A previous board reads closed dates only, which no play can land on; a link
+# merge moving a player's plays is the one write that reorders it, and a minute
+# late is the same staleness the response's own max-age already allows. Keyed
+# on the query and its arguments, so a new cutoff is a new entry.
+# shortcut: per-isolate cache, each isolate pays one aggregate per window; move to the Cache API if board traffic outgrows that
+PREV_TTL = dt.timedelta(seconds=60)
+PREV_CACHE: dict[tuple, tuple[dt.datetime, list[dict]]] = {}
+
+# The newest date a person played, at or before a cutoff. plays_by_date_points
 # makes it a seek.
-LATEST_PLAYED = "SELECT MAX(date) AS date FROM plays WHERE date <= ?"
+LATEST_PLAYED = (
+    f"SELECT MAX(p.date) AS date FROM plays p WHERE p.date <= ? AND {real()}"
+)
 
 
-def span(board: str, params, now=None) -> tuple[str | None, dict, str | None]:
+def span(
+    board: str, params, now=None, open_ok: bool = False
+) -> tuple[str | None, dict, str | None]:
     """Which span a request asks for, as (period, cache, error). Shared with
     /api/guesses so a drilldown resolves its rank against exactly the board the
     caller is looking at.
@@ -102,7 +138,10 @@ def span(board: str, params, now=None) -> tuple[str | None, dict, str | None]:
     A date at or past the close is refused rather than served: an open date's
     standings reorder while on screen, and refusing is the only way a caller can
     tell "not finished" from "nobody played" (a closed date with empty rows). A
-    month has no closing rule; only one that has not started is refused."""
+    month has no closing rule; only one that has not started is refused.
+
+    `open_ok` serves a daily date that has not closed, on a minute's cache. It is
+    for the owner's surfaces only, which already read an open date's plays."""
     date, month = params.get("date"), params.get("month")
 
     if board == "daily":
@@ -113,6 +152,8 @@ def span(board: str, params, now=None) -> tuple[str | None, dict, str | None]:
         if not rules.is_calendar_date(date):
             return None, CACHE, "date must be YYYY-MM-DD"
         if date > rules.last_closed_date(now):
+            if open_ok:
+                return date, CACHE, None
             return None, CACHE, "date has not closed yet"
         return date, DATED_CACHE, None
 
@@ -129,7 +170,7 @@ def span(board: str, params, now=None) -> tuple[str | None, dict, str | None]:
 
 
 async def served(
-    db, board: str, params, now=None
+    db, board: str, params, now=None, open_ok: bool = False
 ) -> tuple[str | None, dict, str | None]:
     """`span`, then the fallback: a request that names no period is asking for
     the newest board worth showing, so a default period nobody has played in
@@ -139,7 +180,7 @@ async def served(
 
     One query either way: the newest played date at or before the default
     period is the default period itself whenever that has plays."""
-    period, cache, error = span(board, params, now)
+    period, cache, error = span(board, params, now, open_ok)
     if error or params.get("date") is not None or params.get("month") is not None:
         return period, cache, error
     # "-31" sorts after every day of the month, and a date in the next month
@@ -180,10 +221,34 @@ async def standings(db, board: str, period: str) -> tuple[list[dict], list[str]]
     return results, label([r["name"] or PLACEHOLDER for r in results])
 
 
+async def best(db, now=None) -> tuple[int, dict, dict]:
+    """The best-days board: `rows` as on the other boards, plus `dates`, parallel
+    to it, naming the day each total was played. Players are numbered apart by id,
+    not by row, since one player can fill several rows."""
+    results = await db.fetchall(BEST, rules.last_closed_date(now), ROWS)
+    ids = list(dict.fromkeys(r["player_id"] for r in results))
+    first = {r["player_id"]: r["name"] for r in reversed(results)}
+    names = dict(zip(ids, label([first[i] or PLACEHOLDER for i in ids]), strict=True))
+    return (
+        200,
+        {
+            "board": "best",
+            "period": "all",
+            "rows": [[names[r["player_id"]], r["points"]] for r in results],
+            "dates": [r["date"] for r in results],
+        },
+        CACHE,
+    )
+
+
 async def leaderboard(db, params, now=None) -> tuple[int, dict, dict]:
     board = params.get("board") or "daily"
+    if board == "best":
+        if params.get("date") is not None or params.get("month") is not None:
+            return 400, {"error": "the best board takes no date or month"}, CACHE
+        return await best(db, now)
     if board not in ("daily", "monthly"):
-        return 400, {"error": "board must be daily or monthly"}, CACHE
+        return 400, {"error": "board must be daily, monthly or best"}, CACHE
 
     period, cache, error = await served(db, board, params, now)
     if error:
@@ -205,10 +270,19 @@ async def previous(db, board: str, period: str, now=None) -> dict[str, int]:
     never moves, so it has none; empty means there is nothing to compare."""
     if board == "daily":
         day = (dt.date.fromisoformat(period) - dt.timedelta(days=1)).isoformat()
-        results = await db.fetchall(PREV_DAILY, day, PREV_ROWS)
+        read = (PREV_DAILY, day, PREV_ROWS)
     elif period == rules.month_of(now):
         cutoff = rules.last_closed_date(now)
-        results = await db.fetchall(PREV_MONTHLY, period, cutoff, PREV_ROWS)
+        read = (PREV_MONTHLY, period, cutoff, PREV_ROWS)
     else:
         return {}
+    at = now or dt.datetime.now(dt.UTC)
+    hit = PREV_CACHE.get(read)
+    if hit and at - hit[0] < PREV_TTL:
+        results = hit[1]
+    else:
+        for key in [k for k, (t, _) in PREV_CACHE.items() if at - t >= PREV_TTL]:
+            del PREV_CACHE[key]
+        results = await db.fetchall(*read)
+        PREV_CACHE[read] = (at, results)
     return {r["player_id"]: i for i, r in enumerate(results, 1)}

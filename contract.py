@@ -64,14 +64,15 @@ DESKTOP = "a3f1c2d4-0000-4000-8000-00000000000b"
 
 
 def seed_sql() -> str:
-    """Every round FIRST plays, answered by each SEEDED player."""
+    """Every round FIRST plays, answered by each SEEDED player. Pinned off
+    40, -100, the smoke run's marker, which the boards leave out."""
     rows = ", ".join(
         f"('{pid}', {km}, {points}, {'NULL' if handle is None else repr(handle)})"
         for pid, km, points, handle in SEEDED
     )
     return (
         "INSERT INTO plays (date, player_id, image, km, points, handle, guess_lat, guess_lng)\n"
-        "SELECT d.date, p.column1, d.image, p.column2, p.column3, p.column4, 40.0, -100.0\n"
+        "SELECT d.date, p.column1, d.image, p.column2, p.column3, p.column4, 41.0, -100.0\n"
         f"  FROM round_days d, (VALUES {rows}) p\n"
         f" WHERE d.date = '{FIRST}';\n"
     )
@@ -168,6 +169,8 @@ ADMIN = [
     ("POST", "/admin/review"),
     ("GET", f"/admin/month?month={TODAY.isoformat()[:7]}"),
     ("GET", f"/admin/plays?date={TODAY}"),
+    ("GET", "/admin/guesses"),
+    ("GET", "/admin/player?name=a"),
     ("GET", "/admin/players"),
     ("POST", "/admin/players"),
     ("GET", f"/admin/board-note?board=daily&date={FIRST}&rank=1"),
@@ -306,7 +309,8 @@ def score(images, first_images):
         error(post(f"{name} is a 400", 400, "/api/score", body))
     error(post("a body that is not JSON is a 400", 400, "/api/score", raw=b"not json"))
 
-    play = {"lat": 40, "lng": -100, "player_id": PHONE}
+    # Off 40, -100, the smoke run's marker: these plays are read back as a person's.
+    play = {"lat": 41, "lng": -100, "player_id": PHONE}
     error(
         post(
             "a closed date is refused",
@@ -428,6 +432,11 @@ def leaderboard():
         ).json["period"]
         == MONTH
     )
+    best = get("the best-days board reads", 200, "/api/leaderboard?board=best")
+    assert best.json["board"] == "best" and best.json["rows"], best.json
+    assert len(best.json["dates"]) == len(best.json["rows"]), best.json
+    assert b"player_id" not in best.raw, best.raw
+
     # A player id is a write credential, so no board carries one.
     assert b"player_id" not in r.raw and PHONE.encode() not in r.raw, r.raw
 
@@ -458,7 +467,7 @@ def guesses():
     ), g
     assert [x["position"] for x in g["rows"]] == [1, 2, 3, 4, 5], g
     for row in g["rows"]:
-        assert row["points"] == 3000 and row["image"] and row["guess_lat"] == 40.0, row
+        assert row["points"] == 3000 and row["image"] and row["guess_lat"] == 41.0, row
         assert row["answer_lat"] is not None and row["answer_lng"] is not None, row
     assert b"player_id" not in r.raw, r.raw
     assert (
@@ -556,6 +565,13 @@ def clips(image):
         )
     r = post("a POST to a clip is 405", 405, "/" + image)
     assert r.header("allow") == "GET, HEAD", r.header("allow")
+
+
+def event():
+    r = post("an About open is counted", 204, "/api/event", {"kind": "about"})
+    assert r.raw == b"", r.raw
+    error(post("an unknown event is refused", 400, "/api/event", {"kind": "x"}))
+    error(post("an event that is not JSON is refused", 400, "/api/event", raw=b"no"))
 
 
 def gamecenter():
@@ -676,6 +692,11 @@ def admin_reads():
     # surfaces, so even the owner gets nothing there.
     get("the admin root serves no page, owner included", 404, "/admin/")
     error(get("a preview with no date is refused", 400, "/admin/day"))
+    pins = get("every person's guess reads as a bare pair", 200, "/admin/guesses")
+    assert pins.header("cache-control") == "no-store", pins.header("cache-control")
+    pairs = pins.json["guesses"]
+    assert all(len(g) == 2 for g in pairs), pins.json
+    assert [40.0, -100.0] not in pairs, "the smoke run's pin is among the guesses"
     error(
         get(
             "a preview of an unscheduled date is 404", 404, "/admin/day?date=2099-01-01"
@@ -828,13 +849,19 @@ def notes():
             f"/admin/board-note?board=daily&date={FIRST}&rank=0",
         )
     )
-    error(
-        get(
-            "a board note on an open date is refused",
-            400,
-            f"/admin/board-note?board=daily&date={TODAY}&rank=1",
-        )
+    # An open date resolves for the owner, in the order the plays view lists it.
+    leader = get("today's plays read", 200, f"/admin/plays?date={TODAY}").json[
+        "players"
+    ][0]
+    r = get(
+        "a board note on an open date reads",
+        200,
+        f"/admin/board-note?board=daily&date={TODAY}&rank=1",
     )
+    assert (r.json["period"], r.json["name"]) == (
+        str(TODAY),
+        leader["name"] or "anonymous",
+    ), (r.json, leader)
 
 
 def review():
@@ -985,6 +1012,7 @@ def main() -> int:
     leaderboard()
     guesses()
     live()
+    event()
     link(desk)
     link_codes()
     gamecenter()

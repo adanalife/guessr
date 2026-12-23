@@ -20,7 +20,7 @@ import {
 
 // A working store, in memory. Not a Map: the real one stringifies whatever it
 // is handed and returns null for a key it does not hold, and both of those are
-// behaviours the callers lean on.
+// behaviors the callers lean on.
 const fakeStore = () => {
   const held = new Map();
   return {

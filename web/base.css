@@ -27,7 +27,7 @@
   --color-bg: #fffff8;
   --color-text: #111;
   --color-border: #ccc;
-  --color-muted: grey;
+  --color-muted: gray;
   --color-selection: #b4d5fe;
   --color-panel: #fff;
   --color-accent: #0369a1;
@@ -50,7 +50,7 @@ body { background: var(--color-bg); color: var(--color-text);
        font: 17px/1.45 et-book, Palatino, "Palatino Linotype", "Palatino LT STD",
              "Book Antiqua", Georgia, serif; }
 
-/* Blog links: the text's own colour, underlined clear of the descenders. */
+/* Blog links: the text's own color, underlined clear of the descenders. */
 a {
   color: inherit;
   text-underline-offset: .1em;
@@ -61,7 +61,8 @@ a {
    highest-contrast thing on screen whichever way the theme is set. */
 button { font: inherit; padding: .35rem 1.1rem; border-radius: 6px;
          border: 1px solid var(--color-text);
-         background: var(--color-text); color: var(--color-bg); cursor: pointer; }
+         background: var(--color-text); color: var(--color-bg); cursor: pointer;
+         transition: transform 100ms ease-out; }
 
 button:disabled { background: transparent; color: var(--color-muted);
                   border-color: var(--color-border); cursor: default; }
@@ -72,4 +73,17 @@ button.secondary { background: transparent; color: var(--color-muted);
 button.secondary:hover {
   color: var(--color-text);
   border-color: var(--color-text);
+}
+
+/* A press answers the finger at once: a slight shrink, or a dim where the
+   reader has asked for less motion. The transition sits on `button` above. */
+button:active:not(:disabled) { transform: scale(.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+
+  button:active:not(:disabled) {
+    transform: none;
+    opacity: .75;
+  }
 }

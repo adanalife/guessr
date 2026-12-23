@@ -45,6 +45,9 @@ export const STRINGS = {
     'Join': 'Rejoindre',
     'Language': 'Langue',
     'Auto': 'Auto',
+    'Units': 'Unités',
+    'Imperial': 'Impérial',
+    'Metric': 'Métrique',
     'Running': 'Version',
     'Reset saved state': 'Réinitialiser l\'état enregistré',
     'Dashcam footage ©&nbsp;A Dana Life, all rights reserved': 'Images de dashcam ©&nbsp;A Dana Life, tous droits réservés',
@@ -81,7 +84,7 @@ export const STRINGS = {
     'Didn’t send — retry?': 'Pas envoyé — réessayer ?',
     '{error}. Practice rounds still work.': '{error}. Les manches d\'entraînement fonctionnent toujours.',
     'Could not reach the scorer. Try that guess again.': 'Impossible de joindre le serveur de score. Réessayez cette réponse.',
-    '<b>{state}</b>, {filmed} — you were off by <b>{miles} mi</b> for <b>{pts}</b> points.': '<b>{state}</b>, {filmed} — vous étiez à <b>{miles} mi</b>, soit <b>{pts}</b> points.',
+    '<b>{state}</b>, {filmed} — you were off by <b>{distance}</b> for <b>{pts}</b> points.': '<b>{state}</b>, {filmed} — vous étiez à <b>{distance}</b>, soit <b>{pts}</b> points.',
     'Next round': 'Manche suivante',
     'Could not reach the rounds': 'Impossible de charger les manches',
     '<b>{n}</b> rounds — {daily}<b>{d} daily</b>, {practice}<b>{p} practice</b>. Each line runs from your guess to the truth.': '<b>{n}</b> manches — {daily}<b>{d} du jour</b>, {practice}<b>{p} d\'entraînement</b>. Chaque ligne va de votre réponse à la vraie position.',
@@ -114,10 +117,33 @@ export const STRINGS = {
     'Play as {name}': 'Jouer en tant que {name}',
     'Keep playing as {name}': 'Continuer en tant que {name}',
     'This browser\'s scores will be merged with {name}. Both devices will play as one player from now on.': 'Les scores de ce navigateur seront fusionnés avec {name}. Les deux appareils joueront désormais comme un seul joueur.',
+    'Rounds played on both, where {name}\'s score is kept: {n}': 'Manches jouées sur les deux, où le score de {name} est conservé : {n}',
     'Nothing has been played on this browser yet.': 'Rien n\'a encore été joué sur ce navigateur.',
     'Add this browser\'s scores to {name}? Both devices will play as one player from now on.': 'Ajouter les scores de ce navigateur à {name} ? Les deux appareils joueront désormais comme un seul joueur.',
     'your other device': 'votre autre appareil',
     'Could not link the devices just now. Open the link again to retry.': 'Impossible de lier les appareils pour le moment. Rouvrez le lien pour réessayer.',
+    // The stats dialog.
+    'Your stats': 'Vos statistiques',
+    'How far off you land': 'À quelle distance vous tombez',
+    'Average points by round': 'Points moyens par manche',
+    'States that fool you': 'Les États qui vous trompent',
+    'By month': 'Par mois',
+    'Close': 'Fermer',
+    'Games': 'Parties',
+    'Rounds': 'Manches',
+    'Streak': 'Série',
+    'Longest streak': 'Plus longue série',
+    'Average round': 'Manche moyenne',
+    'Average game': 'Partie moyenne',
+    'Median miss': 'Écart médian',
+    'Best game: <b>{pts}</b> on {date}': 'Meilleure partie : <b>{pts}</b> le {date}',
+    'Closest guess: <b>{distance}</b> ({where})': 'Meilleure estimation : <b>{distance}</b> ({where})',
+    'Farthest: <b>{distance}</b> ({where})': 'La plus lointaine : <b>{distance}</b> ({where})',
+    'under {distance}': 'moins de {distance}',
+    '{distance} or more': '{distance} ou plus',
+    'Loading…': 'Chargement…',
+    'No games on record yet. Play today\'s five and come back.': 'Aucune partie enregistrée pour l\'instant. Jouez les cinq du jour et revenez.',
+    'Could not load your stats.': 'Impossible de charger vos statistiques.',
   },
   es: {
     'Daily': 'Diaria',
@@ -143,6 +169,9 @@ export const STRINGS = {
     'Join': 'Unirse',
     'Language': 'Idioma',
     'Auto': 'Automático',
+    'Units': 'Unidades',
+    'Imperial': 'Imperial',
+    'Metric': 'Métrico',
     'Running': 'Versión',
     'Reset saved state': 'Restablecer el estado guardado',
     'Dashcam footage ©&nbsp;A Dana Life, all rights reserved': 'Imágenes de dashcam ©&nbsp;A Dana Life, todos los derechos reservados',
@@ -178,7 +207,7 @@ export const STRINGS = {
     'Didn’t send — retry?': 'No se envió — ¿reintentar?',
     '{error}. Practice rounds still work.': '{error}. Las rondas de práctica siguen funcionando.',
     'Could not reach the scorer. Try that guess again.': 'No se pudo conectar con el servidor de puntuación. Repite esa respuesta.',
-    '<b>{state}</b>, {filmed} — you were off by <b>{miles} mi</b> for <b>{pts}</b> points.': '<b>{state}</b>, {filmed} — fallaste por <b>{miles} mi</b> y sumas <b>{pts}</b> puntos.',
+    '<b>{state}</b>, {filmed} — you were off by <b>{distance}</b> for <b>{pts}</b> points.': '<b>{state}</b>, {filmed} — fallaste por <b>{distance}</b> y sumas <b>{pts}</b> puntos.',
     'Next round': 'Siguiente ronda',
     'Could not reach the rounds': 'No se pudieron cargar las rondas',
     '<b>{n}</b> rounds — {daily}<b>{d} daily</b>, {practice}<b>{p} practice</b>. Each line runs from your guess to the truth.': '<b>{n}</b> rondas — {daily}<b>{d} diarias</b>, {practice}<b>{p} de práctica</b>. Cada línea va de tu respuesta al lugar real.',
@@ -211,10 +240,33 @@ export const STRINGS = {
     'Play as {name}': 'Jugar como {name}',
     'Keep playing as {name}': 'Seguir jugando como {name}',
     'This browser\'s scores will be merged with {name}. Both devices will play as one player from now on.': 'Los puntos de este navegador se combinarán con {name}. Ambos dispositivos jugarán como un solo jugador a partir de ahora.',
+    'Rounds played on both, where {name}\'s score is kept: {n}': 'Rondas jugadas en ambos, donde se conservan los puntos de {name}: {n}',
     'Nothing has been played on this browser yet.': 'Todavía no se ha jugado en este navegador.',
     'Add this browser\'s scores to {name}? Both devices will play as one player from now on.': '¿Sumar los puntos de este navegador a {name}? Ambos dispositivos jugarán como un solo jugador a partir de ahora.',
     'your other device': 'tu otro dispositivo',
     'Could not link the devices just now. Open the link again to retry.': 'No se pudieron vincular los dispositivos ahora mismo. Abre el enlace de nuevo para reintentar.',
+    // The stats dialog.
+    'Your stats': 'Tus estadísticas',
+    'How far off you land': 'A qué distancia caes',
+    'Average points by round': 'Puntos medios por ronda',
+    'States that fool you': 'Los estados que te engañan',
+    'By month': 'Por mes',
+    'Close': 'Cerrar',
+    'Games': 'Partidas',
+    'Rounds': 'Rondas',
+    'Streak': 'Racha',
+    'Longest streak': 'Racha más larga',
+    'Average round': 'Ronda media',
+    'Average game': 'Partida media',
+    'Median miss': 'Error mediano',
+    'Best game: <b>{pts}</b> on {date}': 'Mejor partida: <b>{pts}</b> el {date}',
+    'Closest guess: <b>{distance}</b> ({where})': 'Mejor intento: <b>{distance}</b> ({where})',
+    'Farthest: <b>{distance}</b> ({where})': 'El más lejano: <b>{distance}</b> ({where})',
+    'under {distance}': 'menos de {distance}',
+    '{distance} or more': '{distance} o más',
+    'Loading…': 'Cargando…',
+    'No games on record yet. Play today\'s five and come back.': 'Aún no hay partidas registradas. Juega las cinco de hoy y vuelve.',
+    'Could not load your stats.': 'No se pudieron cargar tus estadísticas.',
   },
   ru: {
     'Daily': 'Игра дня',
@@ -240,6 +292,9 @@ export const STRINGS = {
     'Join': 'Присоединиться',
     'Language': 'Язык',
     'Auto': 'Авто',
+    'Units': 'Единицы',
+    'Imperial': 'Имперские',
+    'Metric': 'Метрические',
     'Running': 'Версия',
     'Reset saved state': 'Сбросить сохранённое состояние',
     'Dashcam footage ©&nbsp;A Dana Life, all rights reserved': 'Записи с видеорегистратора ©&nbsp;A Dana Life, все права защищены',
@@ -275,7 +330,7 @@ export const STRINGS = {
     'Didn’t send — retry?': 'Не отправлено — повторить?',
     '{error}. Practice rounds still work.': '{error}. Тренировочные раунды по-прежнему доступны.',
     'Could not reach the scorer. Try that guess again.': 'Не удалось связаться с сервером подсчёта. Попробуйте ответить ещё раз.',
-    '<b>{state}</b>, {filmed} — you were off by <b>{miles} mi</b> for <b>{pts}</b> points.': '<b>{state}</b>, {filmed} — промах на <b>{miles} миль</b>, <b>{pts}</b> очков.',
+    '<b>{state}</b>, {filmed} — you were off by <b>{distance}</b> for <b>{pts}</b> points.': '<b>{state}</b>, {filmed} — промах на <b>{distance}</b>, <b>{pts}</b> очков.',
     'Next round': 'Следующий раунд',
     'Could not reach the rounds': 'Не удалось загрузить раунды',
     '<b>{n}</b> rounds — {daily}<b>{d} daily</b>, {practice}<b>{p} practice</b>. Each line runs from your guess to the truth.': '<b>{n}</b> раундов — {daily}<b>{d} игры дня</b>, {practice}<b>{p} тренировки</b>. Каждая линия идёт от вашего ответа к настоящему месту.',
@@ -308,10 +363,33 @@ export const STRINGS = {
     'Play as {name}': 'Играть как {name}',
     'Keep playing as {name}': 'Продолжить как {name}',
     'This browser\'s scores will be merged with {name}. Both devices will play as one player from now on.': 'Очки этого браузера будут объединены с {name}. Оба устройства теперь будут играть как один игрок.',
+    'Rounds played on both, where {name}\'s score is kept: {n}': 'Раунды, сыгранные на обоих, где сохраняются очки {name}: {n}',
     'Nothing has been played on this browser yet.': 'В этом браузере ещё ничего не сыграно.',
     'Add this browser\'s scores to {name}? Both devices will play as one player from now on.': 'Добавить очки этого браузера к {name}? Оба устройства теперь будут играть как один игрок.',
     'your other device': 'вашему другому устройству',
     'Could not link the devices just now. Open the link again to retry.': 'Не удалось привязать устройства. Откройте ссылку ещё раз, чтобы повторить.',
+    // The stats dialog.
+    'Your stats': 'Ваша статистика',
+    'How far off you land': 'Насколько вы промахиваетесь',
+    'Average points by round': 'Средние очки по раундам',
+    'States that fool you': 'Штаты, которые вас обманывают',
+    'By month': 'По месяцам',
+    'Close': 'Закрыть',
+    'Games': 'Игры',
+    'Rounds': 'Раунды',
+    'Streak': 'Серия',
+    'Longest streak': 'Самая длинная серия',
+    'Average round': 'Средний раунд',
+    'Average game': 'Средняя игра',
+    'Median miss': 'Медианный промах',
+    'Best game: <b>{pts}</b> on {date}': 'Лучшая игра: <b>{pts}</b>, {date}',
+    'Closest guess: <b>{distance}</b> ({where})': 'Самая точная догадка: <b>{distance}</b> ({where})',
+    'Farthest: <b>{distance}</b> ({where})': 'Самая далёкая: <b>{distance}</b> ({where})',
+    'under {distance}': 'меньше {distance}',
+    '{distance} or more': '{distance} и больше',
+    'Loading…': 'Загрузка…',
+    'No games on record yet. Play today\'s five and come back.': 'Пока нет записанных игр. Сыграйте сегодняшние пять и возвращайтесь.',
+    'Could not load your stats.': 'Не удалось загрузить статистику.',
   },
   cs: {
     'Daily': 'Denní',
@@ -337,6 +415,9 @@ export const STRINGS = {
     'Join': 'Připojit',
     'Language': 'Jazyk',
     'Auto': 'Automaticky',
+    'Units': 'Jednotky',
+    'Imperial': 'Imperiální',
+    'Metric': 'Metrické',
     'Running': 'Verze',
     'Reset saved state': 'Smazat uložený stav',
     'Dashcam footage ©&nbsp;A Dana Life, all rights reserved': 'Záznam z palubní kamery ©&nbsp;A Dana Life, všechna práva vyhrazena',
@@ -372,7 +453,7 @@ export const STRINGS = {
     'Didn’t send — retry?': 'Neodesláno — zkusit znovu?',
     '{error}. Practice rounds still work.': '{error}. Tréninková kola fungují dál.',
     'Could not reach the scorer. Try that guess again.': 'Server pro skóre je nedostupný. Zkuste tip znovu.',
-    '<b>{state}</b>, {filmed} — you were off by <b>{miles} mi</b> for <b>{pts}</b> points.': '<b>{state}</b>, {filmed} — byli jste vedle o <b>{miles} mi</b>, za <b>{pts}</b> bodů.',
+    '<b>{state}</b>, {filmed} — you were off by <b>{distance}</b> for <b>{pts}</b> points.': '<b>{state}</b>, {filmed} — byli jste vedle o <b>{distance}</b>, za <b>{pts}</b> bodů.',
     'Next round': 'Další kolo',
     'Could not reach the rounds': 'Kola se nepodařilo načíst',
     '<b>{n}</b> rounds — {daily}<b>{d} daily</b>, {practice}<b>{p} practice</b>. Each line runs from your guess to the truth.': '<b>{n}</b> kol — {daily}<b>{d} denních</b>, {practice}<b>{p} tréninkových</b>. Každá čára vede od vašeho tipu ke skutečnému místu.',
@@ -405,10 +486,33 @@ export const STRINGS = {
     'Play as {name}': 'Hrát jako {name}',
     'Keep playing as {name}': 'Dál hrát jako {name}',
     'This browser\'s scores will be merged with {name}. Both devices will play as one player from now on.': 'Skóre tohoto prohlížeče se sloučí s hráčem {name}. Obě zařízení odteď hrají jako jeden hráč.',
+    'Rounds played on both, where {name}\'s score is kept: {n}': 'Kola odehraná na obou, kde zůstává skóre hráče {name}: {n}',
     'Nothing has been played on this browser yet.': 'V tomto prohlížeči se zatím nehrálo.',
     'Add this browser\'s scores to {name}? Both devices will play as one player from now on.': 'Přidat skóre tohoto prohlížeče k {name}? Obě zařízení odteď hrají jako jeden hráč.',
     'your other device': 'vašemu druhému zařízení',
     'Could not link the devices just now. Open the link again to retry.': 'Zařízení se teď nepodařilo propojit. Otevřete odkaz znovu a zkuste to.',
+    // The stats dialog.
+    'Your stats': 'Vaše statistiky',
+    'How far off you land': 'Jak daleko se trefujete',
+    'Average points by round': 'Průměrné body podle kola',
+    'States that fool you': 'Státy, které vás pletou',
+    'By month': 'Podle měsíců',
+    'Close': 'Zavřít',
+    'Games': 'Hry',
+    'Rounds': 'Kola',
+    'Streak': 'Série',
+    'Longest streak': 'Nejdelší série',
+    'Average round': 'Průměrné kolo',
+    'Average game': 'Průměrná hra',
+    'Median miss': 'Mediánová odchylka',
+    'Best game: <b>{pts}</b> on {date}': 'Nejlepší hra: <b>{pts}</b>, {date}',
+    'Closest guess: <b>{distance}</b> ({where})': 'Nejbližší tip: <b>{distance}</b> ({where})',
+    'Farthest: <b>{distance}</b> ({where})': 'Nejvzdálenější: <b>{distance}</b> ({where})',
+    'under {distance}': 'méně než {distance}',
+    '{distance} or more': '{distance} a více',
+    'Loading…': 'Načítání…',
+    'No games on record yet. Play today\'s five and come back.': 'Zatím žádné zaznamenané hry. Zahrajte si dnešních pět a vraťte se.',
+    'Could not load your stats.': 'Statistiky se nepodařilo načíst.',
   },
 };
 
@@ -416,6 +520,29 @@ export const LANGUAGES = Object.keys(STRINGS);
 
 // Each language's name in itself, for the About panel's picker.
 export const NAMES = { en: 'English', fr: 'Français', es: 'Español', ru: 'Русский', cs: 'Čeština' };
+
+// The localStorage key the Units picker saves 'mi' or 'km' under.
+export const UNITS_KEY = 'units';
+
+// A saved choice, else miles where the browser's first language implies a
+// region that signs its roads in miles, else kilometers.
+export function pickUnits(preferred, saved = null) {
+  if (saved === 'mi' || saved === 'km') return saved;
+  let region = 'US';
+  try {
+    region = new Intl.Locale(preferred[0] ?? 'en').maximize().region;
+  } catch {
+    /* an unparseable tag keeps the US default */
+  }
+  return ['US', 'GB', 'LR', 'MM'].includes(region) ? 'mi' : 'km';
+}
+
+// A distance in whole miles or kilometers, with the unit written the page's way.
+export function formatDistance(km, units, lang = LANG) {
+  const metric = units === 'km';
+  return new Intl.NumberFormat(lang, { style: 'unit', unit: metric ? 'kilometer' : 'mile', maximumFractionDigits: 0 })
+    .format(metric ? km : km * 0.621371);
+}
 
 // The localStorage key the picker saves a choice under; none saved is Auto.
 export const LANG_KEY = 'lang';
