@@ -53,7 +53,7 @@
      no map means no way to answer, so a CDN outage is a total outage, and there
      is no fallback a static page could take. Same reasoning as the ET Book
      faces below. Byte-identical to what unpkg serves for 1.9.4; bump by
-     replacing web/leaflet/ wholesale from the npm tarball. Licence travels with
+     replacing web/leaflet/ wholesale from the npm tarball. License travels with
      it in web/leaflet/LICENSE. -->
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <!-- The faces, the palette and the button styling the admin page shares. -->
@@ -91,9 +91,9 @@
   #about .links { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
   #about .links svg { width: 1em; height: 1em; vertical-align: -.13em;
                       margin-right: .35em; fill: currentColor; }
-  #build, #licence { color: var(--color-muted); font-size: .9em; }
+  #build, #license { color: var(--color-muted); font-size: .9em; }
   #build { border-top: 1px solid var(--color-border); padding-top: .6rem; margin-bottom: 0; }
-  #licence { margin: .4rem 0 0; }
+  #license { margin: .4rem 0 0; }
   /* Sized down from the footer's action buttons: this belongs to the build
      line, not to the game. */
   #reset, #reroll, #link { font-size: inherit; padding: .1rem .5rem; }
@@ -106,7 +106,7 @@
      the usual polarity that way — phone cameras read inverted codes, and a
      phone camera is the only thing scanning this. Quiet zone is the four
      modules the spec asks for, carried by the SVG's own margin so it takes the
-     ground colour too. */
+     ground color too. */
   #qr { display: block; width: 9rem; height: 9rem; }
   /* biome-ignore lint/style/noDescendingSpecificity: the more specific selector it trails is #about's, a different subtree */
   #qr svg { display: block; width: 100%; height: 100%; }
@@ -122,17 +122,17 @@
   /* A native <dialog> for the intro: showModal() brings the backdrop, the
      focus trap and Escape-to-dismiss with it, and none of that is worth
      re-implementing for one panel. */
-  #welcome, #linkask { border: 1px solid var(--color-border); border-radius: 10px;
+  #welcome, #linkask, #stats { border: 1px solid var(--color-border); border-radius: 10px;
              background: var(--color-panel);
              color: var(--color-text); font: inherit; padding: 1.5rem;
              width: min(28rem, calc(100vw - 2rem));
              box-shadow: 0 20px 50px rgba(0, 0, 0, .35); }
-  #welcome::backdrop, #linkask::backdrop { background: rgba(0, 0, 0, .7); }
+  #welcome::backdrop, #linkask::backdrop, #stats::backdrop { background: rgba(0, 0, 0, .7); }
   /* Italic and unbolded, the way the blog sets a heading. */
-  #welcome h2, #linkask h2 { margin: 0 0 .8rem; font-size: 1.4rem; font-style: italic;
+  #welcome h2, #linkask h2, #stats h2 { margin: 0 0 .8rem; font-size: 1.4rem; font-style: italic;
                 font-weight: 400; line-height: 1.15; }
-  #welcome p, #linkask p { margin: .5rem 0; }
-  #welcome .actions { display: flex; gap: .6rem; margin-top: 1.1rem; }
+  #welcome p, #linkask p, #stats p { margin: .5rem 0; }
+  #welcome .actions, #stats .actions { display: flex; gap: .6rem; margin-top: 1.1rem; }
   #linkask table { width: 100%; border-collapse: collapse; margin: .8rem 0;
                    font-variant-numeric: tabular-nums; }
   #linkask th, #linkask td { text-align: left; padding: .3rem .6rem .3rem 0;
@@ -142,6 +142,21 @@
   #linkask tbody th { color: var(--color-muted); font-weight: 400; }
   #linkask .actions { display: flex; flex-direction: column; gap: .6rem; margin-top: 1rem; }
   #linkmerge { color: var(--color-muted); font-size: .9em; text-align: center; }
+  /* Taller than the screen on a phone once a few months are on record, so it
+     scrolls inside itself rather than off the top. */
+  #stats { max-height: calc(100dvh - 2rem); overflow-y: auto; }
+  #stats h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; font-weight: 600; }
+  #statstiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+                gap: .7rem; margin: 0; }
+  #statstiles dt { color: var(--color-muted); font-size: .8em; }
+  #statstiles dd { margin: 0; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+  /* A bar is a grid row: label, the bar itself sized as a share of its
+     column, and the number it stands for. */
+  #stats .bar { display: grid; grid-template-columns: 8.5rem 1fr 3.5rem; gap: .5rem;
+                align-items: center; margin: .25rem 0; font-variant-numeric: tabular-nums; }
+  #stats .bar i { height: .7rem; min-width: 1px; justify-self: start; border-radius: 2px;
+                  background: var(--color-accent); }
+  #stats .n { text-align: right; }
   main { flex: 1; position: relative; display: grid;
          grid-template-columns: 1fr 1fr; min-height: 0; }
   /* touch-action: none so a pinch zooms the frame instead of the page. Leaflet
@@ -168,7 +183,7 @@
      one rule covers the tall half-window pane and a phone's short one.
      `safe center` and not plain `center`: centring is what's wanted while the
      tiles fit, but a plain `center` that overflows its own scroll container
-     centres the overflow too, and the half above the top is not in the
+     centers the overflow too, and the half above the top is not in the
      scrollable area at all — on a phone that put the first tile 456px above
      the scrollport with nothing to scroll to it. `safe` falls back to `start`
      exactly when it overflows, which is the only time it was wrong. */
@@ -178,7 +193,7 @@
   /* A button, not a figure: each tile reopens its round, and the element that
      does that should be focusable and Enter-operable for free. */
   /* align-self, and it is load-bearing rather than tidiness: a grid item
-     stretches to its row by default, a button centres its own content
+     stretches to its row by default, a button centers its own content
      vertically, and the badge is positioned against the button — so one taller
      cell in the row pushed a thumbnail down while its badge stayed at the top
      and came off the picture entirely. Not stretching means the button is always
@@ -201,9 +216,9 @@
   #sheet .live { position: relative; line-height: 0; }
   #sheet .live iframe { width: 100%; aspect-ratio: 16 / 9; display: block;
                         border: 0; border-radius: 4px; }
-  /* Same number and same band colour as the pin on the map, which is the only
+  /* Same number and same band color as the pin on the map, which is the only
      thing tying a thumbnail to the answer it belongs to.
-     The badges here and on the map keep fixed colours and a sans face rather
+     The badges here and on the map keep fixed colors and a sans face rather
      than following the theme: both sit on top of footage or a map tile,
      neither of which changes with it, and at 11px ET Book is mush. */
   #sheet .cap { position: absolute; top: 4px; left: 4px;
@@ -243,19 +258,24 @@
      revealed, when the map becomes the thing worth reading. `minimap` comes off
      entirely for the end-of-game board and the all-time map, which want the
      opposite treatment.
-     Only above 800px: a phone has no hover, and a tap on the map is a guess, so
-     the narrow layout keeps its two stacked panes.
+     Only above 800px and only where the primary pointer can hover: on a phone,
+     a tablet or a touch-screen laptop a tap on the map is a guess, and a corner
+     map that grows only on hover is a tiny target that then resizes under the
+     pin it just placed. Those keep the two panes side by side, or stacked on a
+     narrow screen. (hover: hover) alone rather than adding (pointer: fine):
+     hover is the capability the minimap depends on, and a hybrid laptop
+     reports its trackpad there either way.
      The size change is a snap, not a transition: Leaflet reads its container
      size synchronously, so anything fitting bounds right after a layout change
      would frame the country for a width the box is still animating away from —
      and an animated grow re-tiles the map on every frame of it. */
-  @media (min-width: 801px) {
+  @media (min-width: 801px) and (hover: hover) {
     main.minimap { grid-template-columns: 1fr; }
     main.minimap #mapwrap { position: absolute; right: 1rem; bottom: 1rem; z-index: 500;
                             width: 22rem; height: 15rem;
                             border-radius: 8px; overflow: hidden;
                             /* Unthemed, like the badges: this floats on the
-                               frame, and a border in the page's own colours
+                               frame, and a border in the page's own colors
                                vanishes into whatever the footage happens to
                                be. */
                             border: 2px solid #0006;
@@ -264,7 +284,7 @@
     main.minimap.wide #mapwrap { width: min(60%, 46rem); height: 78%; }
   }
   /* End-of-game pins. A bare className replaces Leaflet's own div-icon styling
-     (white square, grey border) rather than layering on top of it. */
+     (white square, gray border) rather than layering on top of it. */
   .pin span { display: block; width: 22px; height: 22px; box-sizing: border-box;
               border: 2px solid #111; border-radius: 50%; color: #111;
               text-align: center;
@@ -314,6 +334,11 @@
        at once, which is the order the numbered badges imply. */
     #sheet .live { order: -1; }
   }
+  /* Leaflet's zoom (buttons, scroll, double-click) snaps instead of scaling.
+     Its own 250ms timer ends the zoom, so nothing waits on a transitionend. */
+  @media (prefers-reduced-motion: reduce) {
+    .leaflet-zoom-anim .leaflet-zoom-animated { transition: none; }
+  }
 </style>
 </head>
 <body>
@@ -359,7 +384,8 @@
              from the other device is the whole mechanism. -->
         <button type="button" id="link" class="secondary"
           title="Show a code that adds another device's scores to yours" data-i18n
-          data-i18n-attr="title">Link a device</button></p>
+          data-i18n-attr="title">Link a device</button>
+        <button type="button" id="statsopen" class="secondary" data-i18n>Your stats</button></p>
       <!-- An anchor around it, so the id is reachable by anyone who can't scan a
            picture: a screen reader announces a link, and a phone that has the
            panel open can follow it directly. Following it on the device that
@@ -384,6 +410,8 @@
            can still find their own. -->
       <p><label><span data-i18n>Language</span>
         <select id="lang"><option value="" data-i18n>Auto</option></select></label></p>
+      <p><label><span data-i18n>Units</span>
+        <select id="units"><option value="mi" data-i18n>Imperial</option><option value="km" data-i18n>Metric</option></select></label></p>
       <!-- Both halves are stamped in at deploy time, so the whole line stays
            hidden until version.json says something. The reset is for the
            testing tiers: the intro, the About dot and the daily record are all
@@ -393,12 +421,12 @@
       <p id="build" hidden><span id="buildlabel" hidden><span data-i18n>Running</span> <a id="version"
         href="https://github.com/adanalife/guessr/blob/main/CHANGELOG.md"></a></span>
         <button type="button" id="reset" class="secondary" hidden data-i18n>Reset saved state</button></p>
-      <!-- The footage is not under the repo's MIT licence, and a licence file
+      <!-- The footage is not under the repo's MIT license, and a license file
            cannot speak to anyone who never opens the repo — which is nearly
            everyone who plays. LICENSE-CONTENT is the long version. Outside
            #build because that hides itself until version.json says something,
            and this line is true either way. -->
-      <p id="licence" data-i18n>Dashcam footage ©&nbsp;A Dana Life, all rights reserved</p>
+      <p id="license" data-i18n>Dashcam footage ©&nbsp;A Dana Life, all rights reserved</p>
     </div>
   </details>
 </header>
@@ -426,6 +454,27 @@
     <button type="button" id="linkno" class="secondary" autofocus></button>
   </div>
 </dialog>
+<!-- The player's record, as /api/stats boils it down. Filled each time it
+     opens, so a game finished a minute ago is already in it. -->
+<dialog id="stats">
+  <h2 data-i18n>Your stats</h2>
+  <p id="statsnote"></p>
+  <div id="statsbody" hidden>
+    <dl id="statstiles"></dl>
+    <p id="statsbest"></p>
+    <h3 data-i18n>How far off you land</h3>
+    <div id="statsmisses"></div>
+    <h3 data-i18n>Average points by round</h3>
+    <div id="statsrounds"></div>
+    <h3 id="statsstateshead" data-i18n>States that fool you</h3>
+    <div id="statsstates"></div>
+    <h3 data-i18n>By month</h3>
+    <div id="statsmonths"></div>
+  </div>
+  <div class="actions">
+    <button type="button" id="statsclose" class="secondary" autofocus data-i18n>Close</button>
+  </div>
+</dialog>
 <main>
   <div id="pane">
     <!-- draggable="false" is what stops a drag on the frame from starting a
@@ -447,7 +496,7 @@
               aria-label="Zoom in" data-i18n-attr="title aria-label">+</button>
       <button type="button" id="zout" title="Zoom out" aria-label="Zoom out" data-i18n-attr="title aria-label">&minus;</button>
       <!-- The glyphs carry U+FE0E, the text variation selector, or a platform
-           with emoji for these code points renders two coloured cartoons in a
+           with emoji for these code points renders two colored cartoons in a
            row of monochrome map controls. The label is set from the video's own
            play/pause events rather than on click, so it stays honest when
            playback stops for a reason the page didn't ask for — an autoplay
@@ -497,7 +546,7 @@
      reads and the one the server enforces (server/rules.py) have to agree. The classic scripts above run first, so Leaflet's `L`
      is in place by the time this executes. -->
 <script type="module">
-import { ROUNDS_PER_GAME, dailyState, dateForDay, effectiveDay } from './daily.js';
+import { ROUNDS_PER_GAME, dailyFromProgress, dailyState, dateForDay, effectiveDay } from './daily.js';
 import { aliasFrom, isAlias } from './alias.js';
 import { linkUrl, parseLink } from './link.js';
 import { request } from './request.js';
@@ -507,7 +556,7 @@ import {
   seen,
 } from './storage.js';
 import { fitScale, fitView, panView, zoomAbout } from './zoom.js';
-import { LANG_KEY, LANGUAGES, NAMES, t, translatePage } from './i18n.js';
+import { formatDistance, LANG_KEY, LANGUAGES, NAMES, pickUnits, t, translatePage, UNITS_KEY } from './i18n.js';
 
 // Before anything below reads or writes the page's words.
 translatePage();
@@ -529,6 +578,27 @@ translatePage();
       /* storage refused: nothing to remember the choice in */
     }
     location.reload();
+  });
+}
+
+let units;
+{
+  const picker = document.getElementById('units');
+  let saved = null;
+  try {
+    saved = localStorage.getItem(UNITS_KEY);
+  } catch {
+    /* nothing saved: the browser's locale picks */
+  }
+  units = picker.value = pickUnits(navigator.languages ?? [], saved);
+  // Takes effect from the next reveal.
+  picker.addEventListener('change', () => {
+    units = picker.value;
+    try {
+      localStorage.setItem(UNITS_KEY, units);
+    } catch {
+      /* storage refused: the choice lasts this visit */
+    }
   });
 }
 
@@ -622,6 +692,12 @@ async function scoreGuess(image, latlng, date, elapsedMs) {
 }
 
 const map = L.map('map', { worldCopyJump: false });
+// Read at each animation rather than once, so a changed OS setting applies
+// without a reload.
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Leaflet reads `inertia` when a drag ends, so the glide after a fling follows
+// the setting too.
+map.on('dragstart', () => { map.options.inertia = !calm(); });
 const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 18, attribution: '&copy; OpenStreetMap'
 }).addTo(map);
@@ -630,7 +706,7 @@ const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 // OSM's public servers with no key and no fallback, so the ways this happens
 // are all outside the game -- the player's connection, a captive portal, or
 // OSM declining to serve us -- and the symptom is identical to a map that is
-// simply grey here: a pin on an empty background, with nothing saying whether
+// simply gray here: a pin on an empty background, with nothing saying whether
 // waiting would help.
 //
 // Three failures rather than one, because a single tile 404s at the edge of the
@@ -662,7 +738,8 @@ const pane = el('pane'), go = el('go'), result = el('result');
 const shareBtn = el('share'), practiceBtn = el('practice'), historyBtn = el('history');
 
 // Which of the two panes is dominant, as a pair of classes the stylesheet reads
-// (see the min-width: 801px block). `wide` only means anything with `minimap`.
+// (see the min-width: 801px and hover block). `wide` only means anything with
+// `minimap`, and `minimap` only where the stylesheet's media query holds.
 const layout = document.querySelector('main');
 const setLayout = (minimap, wide = false) => {
   layout.classList.toggle('minimap', minimap);
@@ -826,7 +903,7 @@ pane.addEventListener('pointermove', e => {
     const [a, b] = [...pointers.values()];
     if (pinch) zoom((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch);
     pinch = d;
-    // ponytail: a pinch zooms about its centre but does not also pan with it.
+    // ponytail: a pinch zooms about its center but does not also pan with it.
     // Add the drag term if two-finger repositioning turns out to feel stuck.
   } else if (ready()) {
     draw(panView(view, frameSize(), boxSize(), now[0] - prev[0], now[1] - prev[1]));
@@ -860,7 +937,9 @@ function clearMarks() { marks.forEach(m => { map.removeLayer(m); }); marks = [];
 map.on('click', e => {
   if (go.dataset.phase !== 'guess') return;
   if (guess) map.removeLayer(guess);
-  guess = L.marker(e.latlng).addTo(map);
+  // Draggable so a guess can be nudged in place; reveal() reads the marker's
+  // position at submit and locks it for the rest of the round.
+  guess = L.marker(e.latlng, { draggable: true }).addTo(map);
   go.disabled = false;
   go.textContent = t('Guess');
 });
@@ -900,6 +979,7 @@ async function reveal() {
   // Off the guess phase for the duration, so a map click mid-flight can't move
   // the pin out from under the answer being scored.
   go.dataset.phase = 'scoring';
+  guess.dragging.disable();
   const at = guess.getLatLng();
   const elapsedMs = Math.round(performance.now() - roundStart);
 
@@ -919,6 +999,7 @@ async function reveal() {
     // Back to guessing with the pin still where it was -- losing a round to a
     // dropped request would be worse than the retry.
     go.dataset.phase = 'guess';
+    guess.dragging.enable();
     go.disabled = false;
     go.textContent = t('Guess');
     result.textContent = t('Could not reach the scorer. Try that guess again.');
@@ -941,8 +1022,10 @@ async function reveal() {
   el('score').textContent = total.toLocaleString();
   if (mode === 'daily') saveProgress();
 
-  const pin = L.circleMarker(truth, { radius: 8, color: '#4ade80', fillOpacity: .9 }).addTo(map);
-  const line = L.polyline([at, truth], { color: '#4ade80', dashArray: '5 6' }).addTo(map);
+  // The round's band color, matching its square and the end-of-game board.
+  const { color } = bandFor(pts);
+  const pin = L.circleMarker(truth, { radius: 8, color: color, fillOpacity: .9 }).addTo(map);
+  const line = L.polyline([at, truth], { color: color, dashArray: '5 6' }).addTo(map);
   marks.push(pin, line);
   // The answer is on the map now, so stop making the player hover to read it.
   // Before the fit rather than after: growing the box afterwards would leave the
@@ -951,11 +1034,10 @@ async function reveal() {
   // Not on the last round: finish() replaces this view with the whole board a
   // moment later, and this animation would land after that fit and undo it.
   const last = idx + 1 >= game.length;
-  if (!last) map.fitBounds(line.getBounds(), { padding: [50, 50], maxZoom: 9 });
+  if (!last) map.fitBounds(line.getBounds(), { padding: [50, 50], maxZoom: 9, animate: !calm() });
 
-  const miles = Math.round(km * 0.621371);
-  result.innerHTML = t('<b>{state}</b>, {filmed} — you were off by <b>{miles} mi</b> for <b>{pts}</b> points.', {
-    state: scored.state, filmed: scored.filmed, miles: miles.toLocaleString(), pts: pts.toLocaleString(),
+  result.innerHTML = t('<b>{state}</b>, {filmed} — you were off by <b>{distance}</b> for <b>{pts}</b> points.', {
+    state: scored.state, filmed: scored.filmed, distance: formatDistance(km, units), pts: pts.toLocaleString(),
   });
   if (scored.reveal) showWhereYouGuessed(scored.reveal);
 
@@ -1033,7 +1115,7 @@ async function startDaily() {
 }
 
 // The end-of-game map: all five rounds at once, each guess joined to its truth
-// in the colour of its square, so the board reads the way the share string
+// in the color of its square, so the board reads the way the share string
 // does. This is the screen worth screenshotting, and per-round it is the only
 // place the five answers are ever visible together.
 function showSummary(rounds, played, res) {
@@ -1044,16 +1126,16 @@ function showSummary(rounds, played, res) {
   rounds.forEach((r, i) => {
     const from = played[i];
     if (!from || r.lat == null) return;
-    const truth = [r.lat, r.lng], colour = bandFor(res[i]).colour;
+    const truth = [r.lat, r.lng], color = bandFor(res[i]).color;
     marks.push(
-      L.polyline([from, truth], { color: colour, weight: 4, dashArray: '6 7' }).addTo(map),
-      L.circleMarker(from, { radius: 5, color: colour, weight: 3, fillOpacity: .9 }).addTo(map),
+      L.polyline([from, truth], { color: color, weight: 4, dashArray: '6 7' }).addTo(map),
+      L.circleMarker(from, { radius: 5, color: color, weight: 3, fillOpacity: .9 }).addTo(map),
       // Numbered rather than a tooltip: five identical pins are unreadable, and
       // a hover target is no use to the half of players on a phone.
       L.marker(truth, {
         icon: L.divIcon({
           className: 'pin',
-          html: `<span style="background:${colour}">${i + 1}</span>`,
+          html: `<span style="background:${color}">${i + 1}</span>`,
           iconSize: [22, 22],
           iconAnchor: [11, 11],
         }),
@@ -1071,17 +1153,17 @@ function showSummary(rounds, played, res) {
   return seen.length > 0;
 }
 
-// Every round ever played, on one map. Colour here means which game a round
+// Every round ever played, on one map. Color here means which game a round
 // came from, not how well it scored — across a few hundred rounds "how much of
 // this is the daily" is the question the map can answer and the per-round band
-// isn't. The band still owns the colour everywhere it means something: the
+// isn't. The band still owns the color everywhere it means something: the
 // share string and the end-of-game map.
-const DAILY_COLOUR = '#4ade80', PRACTICE_COLOUR = '#7dd3fc';
+const DAILY_COLOR = '#4ade80', PRACTICE_COLOR = '#7dd3fc';
 
-// A swatch rather than colouring the label text: to be a legend at all the
-// colour has to be exactly the line's, and both line colours are chosen to read
+// A swatch rather than coloring the label text: to be a legend at all the
+// color has to be exactly the line's, and both line colors are chosen to read
 // on map tiles — as text on the page they wash out, badly on the light theme.
-const swatch = colour => `<span class="swatch" style="background:${colour}"></span>`;
+const swatch = color => `<span class="swatch" style="background:${color}"></span>`;
 
 function showHistory() {
   clearMarks();
@@ -1095,12 +1177,12 @@ function showHistory() {
 
   const rounds = loadHistory();
   rounds.forEach(([glat, glng, tlat, tlng, , wasDaily]) => {
-    const colour = wasDaily ? DAILY_COLOUR : PRACTICE_COLOUR;
+    const color = wasDaily ? DAILY_COLOR : PRACTICE_COLOR;
     marks.push(
       L.polyline([[glat, glng], [tlat, tlng]],
-        { color: colour, weight: 1, opacity: .5 }).addTo(map),
+        { color: color, weight: 1, opacity: .5 }).addTo(map),
       L.circleMarker([tlat, tlng],
-        { radius: 3, color: colour, weight: 1, fillOpacity: .9 }).addTo(map),
+        { radius: 3, color: color, weight: 1, fillOpacity: .9 }).addTo(map),
     );
   });
 
@@ -1111,7 +1193,7 @@ function showHistory() {
   const daily = rounds.filter(r => r[5]).length;
   result.innerHTML = t('<b>{n}</b> rounds — {daily}<b>{d} daily</b>, {practice}<b>{p} practice</b>. Each line runs from your guess to the truth.', {
     n: rounds.length, d: daily, p: rounds.length - daily,
-    daily: swatch(DAILY_COLOUR), practice: swatch(PRACTICE_COLOUR),
+    daily: swatch(DAILY_COLOR), practice: swatch(PRACTICE_COLOR),
   });
 }
 
@@ -1133,7 +1215,7 @@ function showSheet(rounds, played, res) {
       <video src="${r.image}#t=1" preload="metadata" muted playsinline
              aria-label="${t('Round {n}', { n: i + 1 })}${r.state ? `, ${r.state} ${r.filmed}` : ''}"></video>
       <span class="cap">
-        <span class="n" style="background:${bandFor(res[i]).colour}">${i + 1}</span>
+        <span class="n" style="background:${bandFor(res[i]).color}">${i + 1}</span>
         ${r.state ? `${r.state} &middot; ` : ''}${res[i].toLocaleString()}
       </span>
     </button>`).join('') + LIVE_TILE;
@@ -1221,7 +1303,7 @@ el('sheet').addEventListener('click', e => {
   // the clip opens and the map stays on whatever it was showing.
   if (r.lat == null) return;
   const truth = [r.lat, r.lng];
-  // A save from before guesses were recorded has no line to frame, so centre
+  // A save from before guesses were recorded has no line to frame, so center
   // on the answer instead of fitting a pair that doesn't exist.
   if (sheetGuesses[i]) {
     map.fitBounds(L.latLngBounds([sheetGuesses[i], truth]),
@@ -1330,6 +1412,16 @@ el('rando').addEventListener('click', () => {
 
 shareBtn.addEventListener('click', async () => {
   const text = shareText(gameDay, results, total);
+  // The system share sheet where the browser has one, as the app does. Desktop
+  // Firefox has none, and a sheet that fails to open falls through to the copy.
+  if (navigator.share) {
+    try {
+      return await navigator.share({ text });
+    } catch (e) {
+      // Dismissing the sheet is an answer, not a failure.
+      if (e.name === 'AbortError') return;
+    }
+  }
   try {
     await navigator.clipboard.writeText(text);
     shareBtn.textContent = t('Copied');
@@ -1523,16 +1615,39 @@ el('claim').addEventListener('submit', async event => {
   if (!await askLink(await peek.json(), t('Entered code'))) return;
   const res = await post('api/link/claim');
   if (!res?.ok) return refused(res);
-  localStorage.setItem(PLAYER_KEY, (await res.json()).player_id);
+  const to = (await res.json()).player_id;
+  localStorage.setItem(PLAYER_KEY, to);
+  await adoptDaily(to);
   // Reloaded for the reason adoptLink() gives: everything on screen was drawn
   // for a player who no longer plays here.
   location.reload();
 });
 
+// Today's rounds as the merged player holds them, saved over this browser's own
+// before the reload. Where both devices played a round the server keeps the
+// adopted id's play, so without this the page would show and share a day the
+// player no longer has. A failed fetch, or nothing played there today, leaves
+// the save as it is: dropping it instead would hand the day out to play again.
+async function adoptDaily(player) {
+  try {
+    const day = today();
+    const date = dateForDay(day);
+    const res = await request('api/progress', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ date, player_id: player }),
+    });
+    if (!res.ok) return;
+    const { rounds: rows } = await res.json();
+    const record = dailyFromProgress(rows, await loadRounds(`date=${date}`), day);
+    if (record) saveDaily(record);
+  } catch { /* keep the save already here */ }
+}
+
 // Asks whether to merge, from a /api/link/preview answer: the two players side
 // by side, then a button for each. Resolves true only on the merge button;
 // Escape and the backdrop count as keeping things as they are.
-function askLink({ to, from: me }, heading) {
+function askLink({ to, from: me, overlap }, heading) {
   const lastText = last => last
     ? new Date(`${last}T00:00:00Z`).toLocaleDateString(document.documentElement.lang, { dateStyle: 'medium', timeZone: 'UTC' })
     : t('Never');
@@ -1558,9 +1673,14 @@ function askLink({ to, from: me }, heading) {
   el('linkmerge').textContent = me.days
     ? t("This browser's scores will be merged with {name}. Both devices will play as one player from now on.", { name: to.name })
     : t('Nothing has been played on this browser yet.');
+  // A round both have played keeps the other player's score, so this
+  // browser's is lost in the merge: say how many before the button is pressed.
+  if (overlap) {
+    el('linkmerge').textContent += ' ' + t("Rounds played on both, where {name}'s score is kept: {n}", { name: to.name, n: overlap });
+  }
   const ask = el('linkask');
   ask.returnValue = '';
-  ask.showModal();
+  openModal(ask);
   return new Promise(resolve => ask.addEventListener('close', () => resolve(ask.returnValue === 'yes'), { once: true }));
 }
 el('linkyes').addEventListener('click', () => el('linkask').close('yes'));
@@ -1620,6 +1740,7 @@ async function adoptLink() {
 
   localStorage.setItem(PLAYER_KEY, to);
   if (isAlias(name)) alias(name);
+  await adoptDaily(to);
   // Reloaded rather than patched in place: a day may be part-played under the
   // old id, and everything on screen was drawn for a player who no longer plays
   // here.
@@ -1651,17 +1772,38 @@ el('reset').addEventListener('click', () => {
 // once-per-browser, so a returning player lands straight on the map. Separate
 // keys: dismissing the intro doesn't count as having read the About panel,
 // which is where the stream and the bot live.
+// showModal() throws InvalidStateError when the browser already holds the
+// dialog open (seen once on Mobile Safari, on a first load); left uncaught at
+// the top level it stops the rest of this script. A plain open dialog still
+// works, just without the backdrop.
+function openModal(d) {
+  try { d.showModal(); } catch { if (!d.open) d.show(); }
+}
+
 const ABOUT_SEEN = 'guessr-about-seen', WELCOME_SEEN = 'guessr-welcome-seen';
 const welcome = el('welcome'), aboutDot = el('aboutdot');
+
+// One step of the way from the game to the stream, counted and nothing more:
+// the server keeps a number per kind per day, with no player on it. A beacon
+// because a stream link navigates away, which would cancel a fetch; its result
+// is never read, so a miss costs a count and not the click. Listening on the
+// capture pass, so a handler that stops a click bubbling does not hide it.
+const count = kind => navigator.sendBeacon?.('api/event', JSON.stringify({ kind }));
+document.addEventListener('click', e => {
+  const href = e.target.closest?.('a[href]')?.href || '';
+  if (href.includes('twitch.tv/adanalife_')) count('twitch');
+  else if (href.includes('youtube.com/@adanalife_')) count('youtube');
+}, true);
 
 aboutDot.hidden = seen(ABOUT_SEEN);
 about.addEventListener('toggle', () => {
   if (!about.open) return;
+  count('about');
   aboutDot.hidden = true;
   markSeen(ABOUT_SEEN);
 });
 
-if (!seen(WELCOME_SEEN)) welcome.showModal();
+if (!seen(WELCOME_SEEN)) openModal(welcome);
 // Escape and the backdrop close it too — `cancel` covers Escape, and a click
 // whose target is the dialog itself landed on the backdrop, not the content.
 welcome.addEventListener('close', () => markSeen(WELCOME_SEEN));
@@ -1674,6 +1816,96 @@ el('welcomemore').addEventListener('click', e => {
   welcome.close();
   about.open = true;
 });
+
+// The player's record. One POST each time the dialog opens; every number is
+// the server's, drawn here in the page's language and units.
+const statsDialog = el('stats');
+// State names and dates are the game's own data, escaped all the same: they
+// are the only strings here that did not come out of this file.
+const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+// Rows of [label, size, text], each bar a share of `max`.
+const bars = (rows, max) => rows.map(([label, size, text]) =>
+  `<div class="bar"><span>${label}</span><i style="width:${max ? Math.round(100 * size / max) : 0}%"></i><span class="n">${text}</span></div>`).join('');
+// A histogram edge is set in miles, so in kilometers it is cut to two figures
+// for the label: "under 80 km" rather than "under 81 km".
+const twoFigures = v => { const m = 10 ** (Math.floor(Math.log10(v)) - 1); return Math.floor(v / m) * m; };
+
+function drawStats(s) {
+  const num = v => v.toLocaleString();
+  const dist = km => formatDistance(km, units);
+  const where = r => esc(r.state || r.date);
+  const edge = km => dist(units === 'km' ? twoFigures(km) : km);
+  // The server counts back from the last finished day; whether that run is
+  // still going is this side's call, since only it knows the player's today.
+  const yesterday = dateForDay(today() - 1);
+  const streak = s.streak_date >= yesterday ? s.streak : 0;
+  const tiles = [
+    [t('Games'), num(s.games)],
+    [t('Rounds'), num(s.rounds)],
+    [t('Points'), num(s.points)],
+    [t('Streak'), num(streak)],
+    [t('Longest streak'), num(s.longest)],
+    [t('Average round'), num(s.avg_round)],
+    // Nothing to average until a day has all five.
+    ...(s.avg_game == null ? [] : [[t('Average game'), num(s.avg_game)]]),
+    [t('Median miss'), dist(s.median_km)],
+  ];
+  el('statstiles').innerHTML = tiles.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  el('statsbest').innerHTML = [
+    s.best_game && t('Best game: <b>{pts}</b> on {date}', { pts: num(s.best_game.points), date: esc(s.best_game.date) }),
+    t('Closest guess: <b>{distance}</b> ({where})', { distance: dist(s.best_round.km), where: where(s.best_round) }),
+    t('Farthest: <b>{distance}</b> ({where})', { distance: dist(s.worst_round.km), where: where(s.worst_round) }),
+  ].filter(Boolean).join('<br>');
+  // One bucket under each edge, and a last one for everything past them all.
+  const edges = s.miss_edges_km;
+  el('statsmisses').innerHTML = bars(s.misses.map((count, i) => [
+    i < edges.length
+      ? t('under {distance}', { distance: edge(edges[i]) })
+      : t('{distance} or more', { distance: edge(edges.at(-1)) }),
+    count, num(count),
+  ]), Math.max(...s.misses));
+  // Average points, each against the most any of them reached.
+  const points = rows => bars(rows.map(([label, n]) => [esc(label), n, num(n)]), Math.max(...rows.map(r => r[1]), 0));
+  el('statsrounds').innerHTML = points(s.by_position.map(p => [p.position, p.points]));
+  // The server sends every state hardest first; five of them is the list.
+  const hardest = s.by_state.slice(0, 5);
+  el('statsstateshead').hidden = !hardest.length;
+  el('statsstates').innerHTML = points(hardest.map(x => [x.state, x.points]));
+  el('statsmonths').innerHTML = points([...s.months].reverse().map(m => [m.month, m.points]));
+}
+
+el('statsopen').addEventListener('click', async e => {
+  // The same guard welcomemore needs: the document-level handler would see a
+  // click outside the About panel and fold it under the dialog.
+  e.stopPropagation();
+  const note = el('statsnote');
+  el('statsbody').hidden = true;
+  note.hidden = false;
+  note.textContent = t('Loading…');
+  openModal(statsDialog);
+  const id = playerId();
+  try {
+    // A browser that has never scored has no id, and nothing on record.
+    const res = id && await request('api/stats', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ player_id: id }),
+    });
+    if (res && !res.ok) throw new Error(res.status);
+    const s = res ? await res.json() : { rounds: 0 };
+    if (!s.rounds) {
+      note.textContent = t('No games on record yet. Play today\'s five and come back.');
+      return;
+    }
+    drawStats(s);
+    note.hidden = true;
+    el('statsbody').hidden = false;
+  } catch {
+    note.textContent = t('Could not load your stats.');
+  }
+});
+el('statsclose').addEventListener('click', () => statsDialog.close());
+statsDialog.addEventListener('click', e => { if (e.target === statsDialog) statsDialog.close(); });
 
 // `saved` resumes an unfinished daily. The draw is the same five rounds for the
 // day either way, so resuming needs only the scores and guesses already banked

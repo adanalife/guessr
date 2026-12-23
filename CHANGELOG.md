@@ -4,6 +4,167 @@ What changed in the game, release by release. Newest first.
 
 <!-- towncrier release notes start -->
 
+## v1.55.0 — 2026-12-23
+
+### Changed
+
+- Linking a device now says how many rounds both devices have played, where only one score can be kept, before you confirm. ([#622](https://github.com/adanalife/guessr/pull/622))
+
+### Behind the scenes
+
+- The owner can look a player up by name and see every game they have played. ([#620](https://github.com/adanalife/guessr/pull/620))
+- The game counts how often the About panel is opened and how often each stream link is clicked. It keeps one number per day and nothing about who. ([#621](https://github.com/adanalife/guessr/pull/621))
+
+## v1.54.0 — 2026-12-22
+
+### Changed
+
+- A chatter's card puts the link to their Twitch channel at the bottom, under what they have said. ([#617](https://github.com/adanalife/guessr/pull/617))
+
+### Fixed
+
+- A day that was still loading when the date or the player changed can no longer show up over the new one. ([#618](https://github.com/adanalife/guessr/pull/618))
+
+### Behind the scenes
+
+- Round answers can come from the GPS fix the dashcam recorded beside the picture, not only from the coordinate printed on the frame. ([#613](https://github.com/adanalife/guessr/pull/613))
+- `GET /admin/guesses` serves every person's guess as a bare coordinate pair, for a map of where people guess. ([#616](https://github.com/adanalife/guessr/pull/616))
+
+## v1.53.0 — 2026-12-17
+
+### Changed
+
+- `TwitchAuth` takes a `minInterval` (one second unless set), so a test against a stub no longer waits a second per poll. ([#608](https://github.com/adanalife/guessr/pull/608))
+
+### Fixed
+
+- The owner's view of a day in play no longer lists the daily health check as a player, so a note or star lands on the player it was meant for. ([#611](https://github.com/adanalife/guessr/pull/611))
+
+## v1.52.2 — 2026-12-14
+
+### Behind the scenes
+
+- The release's dSYM upload pins Sentry CLI to v3, so it runs again after v4 renamed the command. ([#603](https://github.com/adanalife/guessr/pull/603))
+
+## v1.52.1 — 2026-12-12
+
+### Fixed
+
+- The leaderboards, the stream overlay's board, Game Center's top-ten rank and the nearby-rounds averages no longer count the daily automated test game. ([#596](https://github.com/adanalife/guessr/pull/596))
+- A first visit no longer leaves a dead page when the browser refuses to open the welcome dialog as a modal; the dialog opens without its backdrop instead. ([#597](https://github.com/adanalife/guessr/pull/597))
+- The stats dialog no longer shows a running streak as 0 during the last hour of the day clocks fall back. ([#598](https://github.com/adanalife/guessr/pull/598))
+- In the app's chat, a Spanish greeting like ¡Hola a todos! shows as a normal chat line instead of folding into a command caption. ([#600](https://github.com/adanalife/guessr/pull/600))
+
+## v1.52.0 — 2026-12-11
+
+### New
+
+- GuessrKit's `emoteURL` draws a third-party emote (BetterTTV, 7TV, FrankerFaceZ) from the whole image URL the console's emote table gives for it, so a chat client fed that table can draw those emotes. ([#594](https://github.com/adanalife/guessr/pull/594))
+
+### Behind the scenes
+
+- The button styles pass the weekly CSS lint again. ([#588](https://github.com/adanalife/guessr/pull/588))
+- Tests now pin the boards at a month's last days, on tied scores and at the minute a date closes, plus a closed day refusing its own round, weekly Game Center totals across years, swapped-out rounds in progress, dealt order in guesses, and expired link-code previews. ([#593](https://github.com/adanalife/guessr/pull/593))
+
+## v1.51.1 — 2026-11-27
+
+### Fixed
+
+- An opened bot command in the chat reads at the chat's own font size, so the asker's name matches the bot's answer under it. ([#585](https://github.com/adanalife/guessr/pull/585))
+
+### Behind the scenes
+
+- The smoke test reads the best-days board again, now that a release carries it. ([#586](https://github.com/adanalife/guessr/pull/586))
+
+## v1.51.0 — 2026-11-25
+
+### Fixed
+
+- A chat command typed as `! state` or `¡state` folds with the bot's answer like any other command. ([#582](https://github.com/adanalife/guessr/pull/582))
+
+### Behind the scenes
+
+- The game now keeps a record of the best single days anyone has played, ready for the stream to show off. ([#580](https://github.com/adanalife/guessr/pull/580))
+- More tests hold the stats page, the nearby-rounds list and a linked device's saved day to the edge cases: a replayed clip, a guess exactly on a distance bucket's edge, a nameless player, and a round saved without its guess. ([#584](https://github.com/adanalife/guessr/pull/584))
+
+## v1.50.0 — 2026-11-19
+
+### New
+
+- The About panel has a Units setting, so the distance on each round's reveal can read in kilometers; it starts from the browser's locale. ([#565](https://github.com/adanalife/guessr/pull/565))
+- `/api/near` lists the finished rounds shot closest to a point, nearest first, with the date each was dealt and how far off the field was on average. ([#577](https://github.com/adanalife/guessr/pull/577))
+- A stats dialog in the About panel ("Your stats"): games, streaks, averages, your best and worst, a histogram of how far off you land, and your points by round, by state and by month, read from the new `POST /api/stats`. ([#578](https://github.com/adanalife/guessr/pull/578))
+
+### Changed
+
+- The web game honors the Reduce Motion setting: the map jumps to each answer instead of gliding there, and zooming and flinging the map snap rather than animate. ([#564](https://github.com/adanalife/guessr/pull/564))
+- Every button gives a little press when you tap or click it. ([#572](https://github.com/adanalife/guessr/pull/572))
+- The guess pin on the map can be dragged to adjust it, until the guess is submitted. ([#573](https://github.com/adanalife/guessr/pull/573))
+- Web: Share opens the system share sheet where the browser has one, and copies to the clipboard where it does not. ([#579](https://github.com/adanalife/guessr/pull/579))
+
+### Fixed
+
+- Rounds replayed on a past date come back in the order they were played. ([#561](https://github.com/adanalife/guessr/pull/561))
+- The day's result is counted, and the App Clip's install offer shown, once per day rather than every time you return to the Play tab. ([#562](https://github.com/adanalife/guessr/pull/562))
+- The app opens a day you started on another device at the round you reached, instead of briefly showing round 1, and no longer shows a connection error when a load is interrupted. ([#566](https://github.com/adanalife/guessr/pull/566))
+- After linking a device, the page shows and shares the linked player's rounds for today instead of the ones this browser played. ([#568](https://github.com/adanalife/guessr/pull/568))
+- On a tablet or touch-screen laptop the map is a full pane beside the footage instead of a small corner map that grows only under a mouse. ([#575](https://github.com/adanalife/guessr/pull/575))
+- The answer pin and the line to it take the color of the round's score, the same color the round has on the end-of-game map, instead of always showing green. ([#576](https://github.com/adanalife/guessr/pull/576))
+
+### Behind the scenes
+
+- Every update now records how much of the game's server code its tests exercise. ([#559](https://github.com/adanalife/guessr/pull/559))
+- The TestFlight setup check treats empty beta review notes as already in place, so it reads clean instead of proposing the same change every run. ([#560](https://github.com/adanalife/guessr/pull/560))
+- Opening the in-app stream leaves music or podcasts already playing on your phone running while the player is muted. ([#563](https://github.com/adanalife/guessr/pull/563))
+- Guess timing in the app's analytics now matches the thinking time the game records, without the network wait. ([#567](https://github.com/adanalife/guessr/pull/567))
+- The monthly and daily leaderboards reuse the previous board's ranking for up to a minute instead of re-reading it on every request. ([#569](https://github.com/adanalife/guessr/pull/569))
+- The app lets go of the App Clip's copy of your player once it has taken that player as its own, so a later device link doesn't try to merge the clip's plays a second time. ([#570](https://github.com/adanalife/guessr/pull/570))
+- The owner can star and label a player on the day still being played, not only once it has closed. ([#574](https://github.com/adanalife/guessr/pull/574))
+
+## v1.49.0 — 2026-11-18
+
+### Behind the scenes
+
+- The app sets Sentry breadcrumb data key by key, ahead of the SDK making the whole-dictionary setter read-only. ([#547](https://github.com/adanalife/guessr/pull/547))
+- The live game is now checked once a day, so a day with no playable game gets noticed without waiting for a player to report it. ([#555](https://github.com/adanalife/guessr/pull/555))
+- The daily check of the live game now plays under a name, so it reads as a player on the boards rather than as anonymous. ([#556](https://github.com/adanalife/guessr/pull/556))
+- The chat's long-press menu can open a chatter's profile, for apps built on the shared chat code that show one. ([#557](https://github.com/adanalife/guessr/pull/557))
+
+## v1.48.1 — 2026-11-15
+
+### Behind the scenes
+
+- The app clears its round and clip Sentry tags on a step with no round, so an error after the day turns over is not filed under yesterday's clip. ([#549](https://github.com/adanalife/guessr/pull/549))
+
+## v1.48.0 — 2026-11-06
+
+### Changed
+
+- Chat emotes come from one shared image cache, so an emote you've already seen draws straight away when its line scrolls back or you open the emote picker, and VoiceOver reads it as its name. ([#545](https://github.com/adanalife/guessr/pull/545))
+
+## v1.47.0 — 2026-11-04
+
+### Changed
+
+- The finished day's total and share text sit at the top of the page under a compact title, with the map of the rounds below them. ([#536](https://github.com/adanalife/guessr/pull/536))
+
+### Fixed
+
+- Throwing out a round can no longer take the next day's rounds while someone is already playing that day. ([#538](https://github.com/adanalife/guessr/pull/538))
+- Signing out of Twitch in the app sticks, even if the app was renewing the login at that moment. ([#539](https://github.com/adanalife/guessr/pull/539))
+- A guess sent just before midnight no longer counts as a round of the next day in the app. ([#541](https://github.com/adanalife/guessr/pull/541))
+- The app's privacy manifest now declares the storage it shares with the App Clip. ([#542](https://github.com/adanalife/guessr/pull/542))
+- A date at the far ends of the calendar gets a clear error instead of a server failure. ([#543](https://github.com/adanalife/guessr/pull/543))
+
+### Behind the scenes
+
+- A test keeps the Game Center leaderboard and achievement IDs the same in the server, the App Store Connect setup script and the achievement-image renderer. ([#527](https://github.com/adanalife/guessr/pull/527))
+- CI: the weekly spelling sweep passes again — a chat test no longer uses `ans` as a line ID, which codespell 2.4 reads as a misspelling. ([#528](https://github.com/adanalife/guessr/pull/528))
+- The App Store listing submits 1.46.0. ([#532](https://github.com/adanalife/guessr/pull/532))
+- The App Store screenshots wait for the app to draw each screen, and Settings shows the release's version. ([#533](https://github.com/adanalife/guessr/pull/533))
+- The CI steps that mint the automation app's token identify the app by its client ID, the input the token action recommends. ([#537](https://github.com/adanalife/guessr/pull/537))
+- The app no longer reads the hidden-chatter list early test builds saved. ([#540](https://github.com/adanalife/guessr/pull/540))
+
 ## v1.46.0 — 2026-11-03
 
 ### Behind the scenes

@@ -45,7 +45,7 @@ UNCROPPED_ASPECT = 16 / 9  # 1.778 -- what a clip looks like with the HUD still 
 NEAR_KM = 5.0
 # An answer is a circle, because a round plays for a few seconds and the van keeps
 # moving: radius_m is how far it gets. The floor is what the coordinate itself is
-# worth -- a HUD read is good to a few metres, and the nearest track sample can sit
+# worth -- a HUD read is good to a few meters, and the nearest track sample can sit
 # up to a second away -- and the ceiling is where make_rounds.py drops the round
 # instead of widening the circle, since past it either the van was on a motorway,
 # where nobody can name the spot, or its track is lying about where it went.
@@ -127,7 +127,7 @@ def dimensions(path: Path) -> tuple[int, int]:
 
 
 def km(a: dict, b: dict) -> float:
-    """Great-circle distance between two answers, in kilometres."""
+    """Great-circle distance between two answers, in kilometers."""
     lat1, lng1, lat2, lng2 = map(math.radians, (a["lat"], a["lng"], b["lat"], b["lng"]))
     return (
         2
@@ -288,7 +288,7 @@ def main() -> int:
     by_km = sorted(r["median_km"] for r in rounds)
     t1, t2 = by_km[len(by_km) // 3], by_km[2 * len(by_km) // 3]
     band_line = (
-        f"    difficulty terciles (median neighbour km): {t1:g} / {t2:g} -- "
+        f"    difficulty terciles (median neighbor km): {t1:g} / {t2:g} -- "
         f"the easy, medium and hard thirds of this set"
     )
 
@@ -325,7 +325,7 @@ def main() -> int:
     # Worth eyeballing: the corpus tops out past 4000 km, so a max anywhere near
     # that means the locatability filter stopped biting.
     print(
-        f"    locatability (median neighbour km): best {spread[0]:g}, "
+        f"    locatability (median neighbor km): best {spread[0]:g}, "
         f"median {spread[len(spread) // 2]:g}, worst {spread[-1]:g}"
     )
     print(band_line)
@@ -341,7 +341,7 @@ def main() -> int:
     # near-identical twins elsewhere in the corpus, i.e. road a human can't place.
     cos = sorted(r["mean_cos"] for r in rounds)
     print(
-        f"    distinctiveness (mean neighbour cosine): least {cos[0]:g}, "
+        f"    distinctiveness (mean neighbor cosine): least {cos[0]:g}, "
         f"median {cos[len(cos) // 2]:g}, most {cos[-1]:g}"
     )
     if media:

@@ -94,12 +94,12 @@ enum Telemetry {
         if let clip { fields["clip"] = clip }
         SentrySDK.configureScope { scope in
             scope.setTag(value: date, key: "round.date")
-            if let round { scope.setTag(value: String(round), key: "round.index") }
-            if let clip { scope.setTag(value: clip, key: "round.clip") }
+            if let round { scope.setTag(value: String(round), key: "round.index") } else { scope.removeTag(key: "round.index") }
+            if let clip { scope.setTag(value: clip, key: "round.clip") } else { scope.removeTag(key: "round.clip") }
         }
         let crumb = Breadcrumb(level: .info, category: "game")
         crumb.message = step.rawValue
-        crumb.data = fields
+        for (key, value) in fields { crumb.setData(value: value, key: key) }
         SentrySDK.addBreadcrumb(crumb)
         SentrySDK.logger.info("game.\(step.rawValue)", attributes: fields)
         gameLog.notice("game.\(step.rawValue, privacy: .public)")
@@ -116,7 +116,7 @@ enum Telemetry {
         ]
         let crumb = Breadcrumb(level: .info, category: "link")
         crumb.message = "opened"
-        crumb.data = fields
+        for (key, value) in fields { crumb.setData(value: value, key: key) }
         SentrySDK.addBreadcrumb(crumb)
         SentrySDK.logger.info("link.opened", attributes: fields)
     }

@@ -50,12 +50,18 @@ final class StubTwitch: URLProtocol {
     let config = URLSessionConfiguration.ephemeral
     config.protocolClasses = [StubTwitch.self]
     let auth = TwitchAuth(
-        clientID: "app1", session: URLSession(configuration: config), base: URL(string: "https://twitch.test/oauth2")!)
+        clientID: "app1", session: URLSession(configuration: config), base: URL(string: "https://twitch.test/oauth2")!,
+            minInterval: .milliseconds(20))
 
     let code = try await auth.start()
     #expect(code.userCode == "ABCD-EFGH")
 
+    // The stub names an interval of 0; the floor still spaces the asks, so
+    // one pending answer and the grant are at least two waits.
+    let clock = ContinuousClock()
+    let began = clock.now
     let session = try await auth.poll(code)
+    #expect(clock.now - began >= .milliseconds(40))
     #expect(session.accessToken == "acc")
     #expect(session.login == "kate")
     #expect(session.userID == "555")
@@ -167,7 +173,8 @@ final class StubSuspendingTwitch: URLProtocol {
     let config = URLSessionConfiguration.ephemeral
     config.protocolClasses = [StubSuspendingTwitch.self]
     let auth = TwitchAuth(
-        clientID: "app1", session: URLSession(configuration: config), base: URL(string: "https://twitch.test/oauth2")!)
+        clientID: "app1", session: URLSession(configuration: config), base: URL(string: "https://twitch.test/oauth2")!,
+            minInterval: .zero)
     let code = try await auth.start()
 
     let session = try await auth.poll(code)
@@ -234,7 +241,8 @@ final class RefusingTwitch: URLProtocol {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [RefusingTwitch.self]
         return TwitchAuth(
-            clientID: "app1", session: URLSession(configuration: config), base: URL(string: "https://twitch.test/oauth2")!)
+            clientID: "app1", session: URLSession(configuration: config), base: URL(string: "https://twitch.test/oauth2")!,
+            minInterval: .zero)
     }
 }
 

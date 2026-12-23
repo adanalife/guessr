@@ -6,6 +6,9 @@ import Testing
 #if canImport(FoundationNetworking)
     import FoundationNetworking
 #endif
+#if canImport(SwiftUI)
+    import SwiftUI
+#endif
 
 private func fixture(_ name: String) throws -> Data {
     let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
@@ -252,7 +255,7 @@ private func chat(userID: String = "2914196", capacity: Int = 300) -> TwitchChat
     // A platform with no palette of its own, or none named, takes the shared one.
     #expect(usernameColorHex("kate", platform: "kick") == "#ff7eb3")
     #expect(usernameColorHex("kate", platform: nil) == "#ff7eb3")
-    // Hashed lowercased, so a display-cased name is the same colour.
+    // Hashed lowercased, so a display-cased name is the same color.
     #expect(usernameColorHex("Kate") == "#9ee493")
     #expect(usernameColorHex("kate", isBroadcaster: true) == "#ffc857")
     #expect(usernameColorHex("nightbot") == nil)
@@ -298,6 +301,29 @@ private func chat(userID: String = "2914196", capacity: Int = 300) -> TwitchChat
     #expect(user.createdAt == Date(timeIntervalSince1970: 1_481_747_548))
     #expect(try await helix.user(id: "404") == nil)
 }
+
+#if canImport(SwiftUI)
+    // Both call shapes compile: the plain card another package already
+    // builds with two trailing closures, and the one with every slot filled.
+    @MainActor @Test func aUserCardTakesItsSlotsOrNone() {
+        _ = UserCard(displayName: "RoadWatcher", login: "roadwatcher", recent: []) {
+            nil
+        } details: {
+            let facts = [UserFact("Miles", "12.0")]
+            return facts
+        }
+        _ = UserCard(
+            displayName: "RoadWatcher", login: "roadwatcher", badges: ["bot"], subtitles: ["formerly rw"], recent: [],
+            reread: 1
+        ) {
+            nil
+        } details: {
+            []
+        } extras: {
+            Text("actions")
+        }
+    }
+#endif
 
 @MainActor @Test func aDroppedSendIsAnError() async {
     await #expect(throws: TwitchChatError.dropped("duplicate message")) { try await chat().helix.send("hi") }
@@ -638,6 +664,10 @@ private final class Rig {
     #expect(isChatCommand("!location"))
     #expect(isChatCommand("  !guess NY"))
     #expect(isChatCommand("!8ball"))
+    #expect(isChatCommand("! State"))
+    #expect(isChatCommand("¡miles"))
+    #expect(!isChatCommand("¡Hola a todos!"))
+    #expect(!isChatCommand("! !"))
     #expect(!isChatCommand("!"))
     #expect(!isChatCommand("!!!"))
     #expect(!isChatCommand("wow!"))
@@ -652,7 +682,7 @@ private final class Rig {
     let log = [
         line("cmd", from: "kate", "!location"),
         line("hi", from: "sam", "hello"),
-        line("ans", from: "tripbot4000", "Niagara Falls, New York", replying: "cmd"),
+        line("reply", from: "tripbot4000", "Niagara Falls, New York", replying: "cmd"),
         line("re", from: "sam", "nice", replying: "cmd"),
         // A bot's reply to a chatter who asked it nothing stays a line.
         line("q", from: "sam", "tripbot are you there"),
@@ -661,9 +691,9 @@ private final class Rig {
     let ids = { (rows: [ThreadedLine<ChatLine>]) in rows.map { "\($0.nested ? ">" : "")\($0.id)" } }
     let closed = log.threaded(open: [])
     #expect(ids(closed) == ["cmd", ">re", "hi", "q", ">bot"])
-    #expect(closed[0].answers.map(\.id) == ["ans"])
+    #expect(closed[0].answers.map(\.id) == ["reply"])
     #expect(closed.dropFirst().map(\.answers.count) == [0, 0, 0, 0])
     let opened = log.threaded(open: ["cmd"])
-    #expect(ids(opened) == ["cmd", ">ans", ">re", "hi", "q", ">bot"])
-    #expect(opened[0].answers.map(\.id) == ["ans"])
+    #expect(ids(opened) == ["cmd", ">reply", ">re", "hi", "q", ">bot"])
+    #expect(opened[0].answers.map(\.id) == ["reply"])
 }

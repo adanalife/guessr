@@ -14,7 +14,7 @@ import datetime as dt
 
 from server import rules
 from server.admin_auth import NO_STORE, refusal
-from server.leaderboard import PLACEHOLDER, in_month, name_expr
+from server.leaderboard import PLACEHOLDER, in_month, name_expr, real
 
 # LEFT JOIN on answers: a round scheduled with no answer row is exactly the
 # failure this view should show -- a rounds push whose answers push never ran.
@@ -50,7 +50,8 @@ FROZEN = "{} is frozen: it has been played or has closed"
 # A month at a glance: every scheduled date with its round count and review mark,
 # and every (date, player) total for the plays in it, in the daily board's own
 # order -- so a date's first row is its winner. The winner carries the owner's
-# private name for them, as the boards do on the owner's surfaces.
+# private name for them, as the boards do on the owner's surfaces. The smoke
+# run's games are left out, as on the boards: it is not a player and wins nothing.
 MONTH_DAYS = f"""SELECT d.date, COUNT(*) AS rounds, v.reviewed_at
                   FROM round_days d
                   LEFT JOIN day_reviews v ON v.date = d.date
@@ -61,7 +62,7 @@ MONTH_TOTALS = f"""SELECT p.date, p.player_id, SUM(p.points) AS points,
                          n.private_name
                     FROM plays p
                     LEFT JOIN players n ON n.player_id = p.player_id
-                   WHERE p.date {in_month("?1")}
+                   WHERE p.date {in_month("?1")} AND {real()}
                    GROUP BY p.date, p.player_id
                    ORDER BY p.date, points DESC, p.player_id"""
 
@@ -202,6 +203,9 @@ async def reject(db, who, body, clip_exists=None, now=None) -> tuple[int, dict, 
                 },
                 NO_STORE,
             )
+        # The tail can be open, and played, in the earliest timezones.
+        if await _frozen(db, tail, now):
+            return 409, {"error": FROZEN.format(tail)}, NO_STORE
         unscheduled = tail
         replacement = (await db.fetchall(TAIL_ROUNDS, unscheduled))[0]
         writes += [

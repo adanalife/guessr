@@ -180,6 +180,14 @@ async def test_reject() -> None:
     assert (await post(d, {"date": OPEN, "image": img(OPEN, 2)}))[0] == 200, (
         "an open day nobody has played is frozen"
     )
+    # The tail is frozen too: with no surplus, a reject on an open day would
+    # otherwise unschedule the next one, which UTC+14 may already be playing.
+    tomorrow = "2026-08-06"
+    d = seeded((OPEN, tomorrow))
+    played(d, tomorrow, 1)
+    status, body, _ = await post(d, {"date": OPEN, "image": img(OPEN, 2)})
+    assert status == 409 and "frozen" in body["error"], (status, body)
+    assert len(schedule(d, tomorrow)) == 5 and status_of(d, img(OPEN, 2)) == "scheduled"
 
     assert (await post(seeded(), {"date": DAY1, "image": img(DAY2, 1)}))[0] == 404
 
@@ -310,6 +318,13 @@ async def test_month() -> None:
             "VALUES (?, ?, ?, 1.0, ?, ?, '2026-08-01 12:00:00')",
             (date, player, img(date, i), points, handle),
         )
+    # The smoke run's game (its pin is exactly 40, -100) outscores everyone on
+    # the closed date; it is neither counted as a player nor named the winner.
+    d.conn.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, handle, guess_lat, guess_lng) "
+        "VALUES (?, 'smoke', ?, 1.0, 20000, 'Midnight Lookout', 40, -100)",
+        (PAST, img(PAST, 1)),
+    )
     d.conn.execute("INSERT INTO day_reviews (date) VALUES (?)", (pending,))
     d.conn.execute(
         "INSERT INTO players (player_id, private_name) VALUES ('aaa', 'Alice')"
