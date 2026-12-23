@@ -16,6 +16,8 @@ from server.admin_players import (
     board_marks,
     board_note,
     all_guesses,
+    by_date,
+    find,
     group,
     note_player,
     players,
@@ -448,6 +450,86 @@ async def test_all_guesses() -> None:
     ], body
 
 
+async def test_find() -> None:
+    d = seeded()
+    assert (await find(d, None, {"name": "amber"}))[0] == 401
+    assert (await find(d, MOD, {"name": "amber"}))[0] == 403
+    for bad in (None, "", "   ", "x" * (MAX_NAME + 1)):
+        assert (await find(d, OWNER, {"name": bad}))[0] == 400, f"{bad!r} accepted"
+
+    # A second day for the regular's best to choose between, a smoke play that
+    # must not count, and a private label on the newcomer.
+    c = d.conn
+    c.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, handle, played_at, guess_lat, "
+        "guess_lng) VALUES ('2026-08-02', ?, ?, 10.0, 500, 'Amber Basin', '2026-08-02 10:01:00', "
+        "41.0, -121.0)",
+        (REGULAR, IMAGES[2]),
+    )
+    c.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, handle, played_at, guess_lat, "
+        "guess_lng) VALUES (?, ?, ?, 10.0, 5000, 'Amber Basin', '2026-08-03 09:00:00', 40, -100)",
+        (DAY, REGULAR, IMAGES[2]),
+    )
+    c.execute(
+        "INSERT INTO players (player_id, private_name, note, starred) "
+        "VALUES (?, 'Phil', 'a friend', 1)",
+        (NEWCOMER,),
+    )
+
+    status, body, headers = await find(d, OWNER, {"name": " aMBer "})
+    assert (status, headers["cache-control"], body["name"]) == (
+        200,
+        "no-store",
+        "aMBer",
+    )
+    (regular,) = body["players"]
+    assert "player_id" not in regular, "an id left the server"
+    assert (regular["name"], regular["days"], regular["points"]) == (
+        "Amber Basin",
+        2,
+        7500,
+    )
+    assert [(g["date"], g["total"]) for g in regular["games"]] == [
+        ("2026-08-02", 3500),
+        ("2026-08-01", 4000),
+    ], "not newest first, or the smoke play counted"
+    assert regular["best"] == {"date": "2026-08-01", "total": 4000}
+    assert [r["points"] for r in regular["games"][0]["rounds"]] == [3000, 500]
+    assert regular["starred"] is False and regular["note"] is None
+
+    # The private label finds a player whose board name does not contain it.
+    (phil,) = (await find(d, OWNER, {"name": "phil"}))[1]["players"]
+    assert (phil["name"], phil["private_name"], phil["note"], phil["starred"]) == (
+        "Copper Vale", "Phil", "a friend", True,
+    )  # fmt: skip
+    assert phil["games"][0]["rounds"][0]["guess_lat"] == 42.5
+
+    # A term is text, not a pattern; and one that matches several lists them
+    # most recent first.
+    assert (await find(d, OWNER, {"name": "%"}))[1]["players"] == []
+    both = (await find(d, OWNER, {"name": "o"}))[1]["players"]
+    assert [p["name"] for p in both] == ["Copper Vale", "Dusty Ford"], both
+    assert (await find(d, OWNER, {"name": "nobody"}))[1]["players"] == []
+
+
+def test_by_date() -> None:
+    def row(player, date, points):
+        return {"player_id": player, "date": date, "points": points} | dict.fromkeys(
+            ("position", "image", "state", "km", "guess_lat", "guess_lng", "lat", "lng")
+        )
+
+    rows = [
+        row("a", "2026-08-02", 1),
+        row("a", "2026-08-01", 2),
+        row("b", "2026-08-02", 3),
+    ]
+    whole = by_date(rows, capped=False)
+    assert [g["total"] for g in whole["a"]] == [1, 2] and whole["b"][0]["total"] == 3
+    cut = by_date(rows, capped=True)
+    assert len(cut["a"]) == 2 and cut["b"] == [], "the cut date was shown short"
+
+
 async def main() -> None:
     await test_gate()
     await test_all_guesses()
@@ -460,6 +542,8 @@ async def main() -> None:
     await test_board_note_open_date()
     await test_board_note_refusals()
     await test_marks()
+    await test_find()
+    test_by_date()
 
 
 asyncio.run(main())

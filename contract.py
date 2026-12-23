@@ -170,6 +170,7 @@ ADMIN = [
     ("GET", f"/admin/month?month={TODAY.isoformat()[:7]}"),
     ("GET", f"/admin/plays?date={TODAY}"),
     ("GET", "/admin/guesses"),
+    ("GET", "/admin/player?name=a"),
     ("GET", "/admin/players"),
     ("POST", "/admin/players"),
     ("GET", f"/admin/board-note?board=daily&date={FIRST}&rank=1"),
