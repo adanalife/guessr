@@ -264,7 +264,7 @@ tasks:
   # rounds:prod:push: production is reached only through the top-up below, whose
   # contract (never inside the review window, never a clip the tier holds, only
   # what is missing) is exactly what a bare push of a fresh rounds.sql would not
-  # honour.
+  # honor.
   rounds:stage:push:
     desc: Seed rounds.sql (the pool and the schedule) into the staging D1
     cmds:
@@ -350,7 +350,7 @@ tasks:
   #
   # NAME is published: it replaces that player's own name everywhere one renders,
   # including the stream overlay. NOTE is not, and no endpoint reads it -- it is
-  # for recognising a player without announcing what you recognised them by. So
+  # for recognizing a player without announcing what you recognized them by. So
   # NOTE alone is the private option, and both together is "call them this, and
   # here is why".
   #
@@ -522,8 +522,8 @@ tasks:
 
   smoke:
     desc: "Check a deployed tier is actually playable: task smoke -- <base-url>.
-      Read-only, so it is safe against production — and the thing to run by hand
-      after an answers push"
+      Read-only unless SMOKE_PLAYER_ID is set, so it is safe against production —
+      and the thing to run by hand after an answers push"
     cmds:
       - ./smoke.sh {{.CLI_ARGS}}
 
@@ -719,8 +719,9 @@ tasks:
         # status page reads operational, and sentry-cli's own retries come
         # back to back. Re-uploading is safe (files are keyed by debug id),
         # so a few spaced attempts outlast it.
+        # shortcut: pinned to v3 — v4 renamed the binary to `sentry` and changed flags; migrate when v3 stops installing.
         for attempt in 1 2 3 4; do
-          SENTRY_AUTH_TOKEN="$token" uvx sentry-cli debug-files upload --org a-dana-life --project guessr-app \
+          SENTRY_AUTH_TOKEN="$token" uvx --from 'sentry-cli<4' sentry-cli debug-files upload --org a-dana-life --project guessr-app \
             --include-sources .build/Guessr.xcarchive/dSYMs && exit 0
           [ "$attempt" -lt 4 ] && { echo "dSYM upload failed (attempt $attempt of 4); retrying in 2 minutes" >&2; sleep 120; }
         done

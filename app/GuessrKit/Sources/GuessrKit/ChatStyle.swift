@@ -1,8 +1,8 @@
 import Foundation
 
 // How a chat line is drawn: the web console's username palette and hash, its
-// badge labels, and Twitch's badge art. A viewer with no Twitch colour is the
-// same colour here as in the browser.
+// badge labels, and Twitch's badge art. A viewer with no Twitch color is the
+// same color here as in the browser.
 
 /// Per-platform username palettes: a login is hashed, stably, to one of its
 /// platform's slots. They lean different ways, so a twitch name and a youtube
@@ -21,12 +21,12 @@ private let defaultPalette = [
     "#7fd1ff", "#5ad1c4", "#b694ff", "#f2a3ff", "#9ee493", "#ffd54f", "#ff9e80", "#ff7eb3",
 ]
 
-/// The channel owner gets one distinct, never-hashed colour — a warm gold,
+/// The channel owner gets one distinct, never-hashed color — a warm gold,
 /// legible on both themes.
 private let broadcasterColor = "#ffc857"
 
-/// Known bot accounts render muted instead of coloured.
-// ponytail: a fixed list; a channel bot outside it gets a colour. Learn the
+/// Known bot accounts render muted instead of colored.
+// ponytail: a fixed list; a channel bot outside it gets a color. Learn the
 // channel's bot logins from the server if that starts to matter.
 private let builtinBots: Set<String> = [
     "nightbot", "streamelements", "streamlabs", "moobot", "fossabot", "wizebot", "sery_bot",
@@ -39,9 +39,13 @@ public func isChatBot(_ login: String) -> Bool { builtinBots.contains(login.lowe
 
 /// Whether `text` is a chat command: `!` and then a name, which is how every
 /// channel bot reads one. A lone `!` or `!!!` is a chatter being emphatic.
+/// `! state` (a phone's autocorrect) and `¡state` (a Spanish keyboard) count:
+/// tripbot runs both. A `¡` closed by a `!` is Spanish punctuation, not a
+/// command: `¡Hola a todos!` is a greeting.
 public func isChatCommand(_ text: String) -> Bool {
     let rest = text.drop { $0.isWhitespace }
-    guard rest.first == "!", let next = rest.dropFirst().first else { return false }
+    guard rest.first == "!" || (rest.first == "¡" && !rest.contains("!")),
+          let next = rest.dropFirst().drop(while: { $0.isWhitespace }).first else { return false }
     return next.isLetter || next.isNumber
 }
 
@@ -55,7 +59,7 @@ public func mentions(_ text: String, from sender: String, naming login: String) 
     return text.lowercased().split { !($0.isLetter || $0.isNumber || $0 == "_") }.contains { $0 == me }
 }
 
-/// Stable colour for a username as `#rrggbb`, or nil for a bot, which reads
+/// Stable color for a username as `#rrggbb`, or nil for a bot, which reads
 /// muted. The broadcaster takes the gold; everyone else takes a palette slot
 /// keyed by a SHA-1 of the lowercased login — the web console's derivation.
 public func usernameColorHex(_ username: String, platform: String? = "twitch", isBroadcaster: Bool = false)
@@ -76,7 +80,7 @@ public func usernameColorHex(_ username: String, platform: String? = "twitch", i
 private let badgeLabels = ["subscriber": "sub", "moderator": "mod"]
 
 extension ChatLine {
-    /// The name's colour: muted (nil) for a bot, the colour the chatter picked
+    /// The name's color: muted (nil) for a bot, the color the chatter picked
     /// on Twitch when there is one, the palette otherwise.
     public var colorHex: String? {
         if isChatBot(login) { return nil }

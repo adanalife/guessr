@@ -9,7 +9,7 @@
 //   - No ~125 MB pull in any of the three deploy workflows.
 //   - A single clip can be replaced without republishing the whole set.
 //   - The bucket stays private and reachable only through this binding, so
-//     nothing enumerates it -- which is what keeps the licence and bystander
+//     nothing enumerates it -- which is what keeps the license and bystander
 //     questions about publishing dashcam frames answerable.
 //
 // The cost is that clips count against the Functions request budget, where a
