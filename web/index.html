@@ -1751,9 +1751,22 @@ function openModal(d) {
 const ABOUT_SEEN = 'guessr-about-seen', WELCOME_SEEN = 'guessr-welcome-seen';
 const welcome = el('welcome'), aboutDot = el('aboutdot');
 
+// One step of the way from the game to the stream, counted and nothing more:
+// the server keeps a number per kind per day, with no player on it. A beacon
+// because a stream link navigates away, which would cancel a fetch; its result
+// is never read, so a miss costs a count and not the click. Listening on the
+// capture pass, so a handler that stops a click bubbling does not hide it.
+const count = kind => navigator.sendBeacon?.('api/event', JSON.stringify({ kind }));
+document.addEventListener('click', e => {
+  const href = e.target.closest?.('a[href]')?.href || '';
+  if (href.includes('twitch.tv/adanalife_')) count('twitch');
+  else if (href.includes('youtube.com/@adanalife_')) count('youtube');
+}, true);
+
 aboutDot.hidden = seen(ABOUT_SEEN);
 about.addEventListener('toggle', () => {
   if (!about.open) return;
+  count('about');
   aboutDot.hidden = true;
   markSeen(ABOUT_SEEN);
 });
