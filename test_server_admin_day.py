@@ -10,7 +10,7 @@ import asyncio
 import datetime as dt
 
 from server.admin_auth import Caller
-from server.admin_day import month, preview, reject, review
+from server.admin_day import month, preview, reject, review, stats
 from server.db import Sqlite
 
 NOW = dt.datetime(2026, 8, 5, 12, tzinfo=dt.UTC)
@@ -350,12 +350,48 @@ async def test_month() -> None:
     assert days[pending]["reviewed_at"] and days[PAST]["reviewed_at"] is None
 
 
+async def test_stats() -> None:
+    # Two closed dates and the open one. `aaa` plays both closed dates (new on
+    # the first, returning on the second) and finishes the second; `bbb` stops
+    # after two rounds; the smoke run and the open date are left out.
+    early = "2026-07-31"
+    d = seeded((early, PAST, OPEN))
+    plays = [(early, "aaa", 1), (PAST, "bbb", 1), (PAST, "bbb", 2), (OPEN, "aaa", 1)]
+    plays += [(PAST, "aaa", i) for i in range(1, 6)]
+    for date, player, i in plays:
+        d.conn.execute(
+            "INSERT INTO plays (date, player_id, image, km, points) VALUES (?, ?, ?, 1.0, 100)",
+            (date, player, img(date, i)),
+        )
+    d.conn.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, guess_lat, guess_lng) "
+        "VALUES (?, 'smoke', ?, 1.0, 5000, 40, -100)",
+        (PAST, img(PAST, 1)),
+    )
+    for who, code in ((None, 401), (MOD, 403)):
+        assert (await stats(d, who, NOW))[0] == code
+    status, body, headers = await stats(d, OWNER, NOW)
+    assert (status, headers["cache-control"]) == (200, "no-store")
+    assert body["days"] == [
+        {"date": early, "players": 1, "returning": 0, "reached": [1, 0, 0, 0, 0]},
+        {"date": PAST, "players": 2, "returning": 1, "reached": [2, 2, 1, 1, 1]},
+    ], body["days"]
+    # A date thirty days before the last closed one has aged out, and the open
+    # date is served once it closes.
+    later = NOW + dt.timedelta(days=26)
+    assert [x["date"] for x in (await stats(d, OWNER, later))[1]["days"]] == [
+        PAST,
+        OPEN,
+    ]
+
+
 async def main() -> None:
     await test_gate()
     await test_preview()
     await test_reject()
     await test_review()
     await test_month()
+    await test_stats()
 
 
 asyncio.run(main())

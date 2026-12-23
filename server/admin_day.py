@@ -164,6 +164,43 @@ async def month(db, who, params, now=None) -> tuple[int, dict, dict]:
     )
 
 
+# One row per (date, rounds played): how many players stopped there, and how
+# many of them had played an earlier date. Closed dates only -- an open date's
+# players are still mid-game, which would read as drop-off.
+STATS = f"""SELECT date, rounds, COUNT(*) AS players, SUM(back) AS back
+              FROM (SELECT p.date, COUNT(*) AS rounds,
+                           EXISTS (SELECT 1 FROM plays q
+                                    WHERE q.player_id = p.player_id
+                                      AND q.date < p.date) AS back
+                      FROM plays p
+                     WHERE p.date > ? AND p.date <= ? AND {real("p")}
+                     GROUP BY p.date, p.player_id)
+             GROUP BY date, rounds"""
+STATS_DAYS = 30
+
+
+async def stats(db, who, now=None) -> tuple[int, dict, dict]:
+    """GET /admin/stats: the last thirty closed dates, each with how many played,
+    how many of those had played before (`returning`), and how many reached each
+    round (`reached[0]` is everyone, `reached[4]` finished). Counts only: no
+    player is named."""
+    if refused := refusal(who):
+        return refused
+    closed = rules.last_closed_date(now)
+    since = (dt.date.fromisoformat(closed) - dt.timedelta(days=STATS_DAYS)).isoformat()
+    days: dict[str, dict] = {}
+    for r in await db.fetchall(STATS, since, closed):
+        day = days.setdefault(
+            r["date"],
+            {"date": r["date"], "players": 0, "returning": 0, "reached": [0] * 5},
+        )
+        day["players"] += r["players"]
+        day["returning"] += r["back"]
+        for i in range(min(r["rounds"], 5)):
+            day["reached"][i] += r["players"]
+    return 200, {"days": sorted(days.values(), key=lambda d: d["date"])}, NO_STORE
+
+
 async def reject(db, who, body, clip_exists=None, now=None) -> tuple[int, dict, dict]:
     """POST /admin/day {date, image}: throw a round out and pull its replacement.
     Recorded as `status = 'rejected'` rather than by absence from the schedule,
