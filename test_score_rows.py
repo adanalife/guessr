@@ -10,7 +10,7 @@ the two ways it breaks are both silent:
     unexpected width is skipped as a psql acknowledgement line, so a changed
     query yields an empty pool rather than an error -- the generator produces
     nothing and says nothing.
-  * A quality filter that stops filtering. Too-few-neighbours and too-wide-a
+  * A quality filter that stops filtering. Too-few-neighbors and too-wide-a
     -circle are what keep an unanswerable round out of the game; a round that
     slips past them plays fine and looks like every other one.
 """
@@ -31,7 +31,7 @@ FIELDS = [
     "Illinois",  # state
     "2019-06-01T00:00:00",  # date_filmed, truncated to a date
     "8.25",  # median_km
-    "12",  # n (neighbours behind the median)
+    "12",  # n (neighbors behind the median)
     "0.13519",  # mean_cos
 ]
 
@@ -88,11 +88,11 @@ assert parse_scored("SET\nsetseed\n \n(3 rows)\n", k=10) == []
 assert parse_scored(one() + "\textra", k=10) == []
 assert parse_scored("\t".join(FIELDS[:-1]), k=10) == []
 
-# Too few neighbours behind the median to trust it.
+# Too few neighbors behind the median to trust it.
 assert parse_scored(one(n="9"), k=10) == []
 assert len(parse_scored(one(n="10"), k=10)) == 1, "k is a floor, not a threshold"
 
-# A candidate with no median at all -- no neighbour survived the filter.
+# A candidate with no median at all -- no neighbor survived the filter.
 assert parse_scored(one(median_km=""), k=10) == []
 
 # The circle is floored, so a stopped van still gets a radius a player can hit.

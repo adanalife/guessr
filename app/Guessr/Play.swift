@@ -28,6 +28,9 @@ struct PlayView: View {
     /// The corner map grown to a panel over a full-screen clip, up until the
     /// guess is scored.
     @State private var showingMap = false
+    /// The day whose finished result has been reported and offered, so a
+    /// return to the tab doesn't count it again.
+    @State private var resultShownFor: String?
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// Compact on a phone held on its side, the one shape with no room to
     /// stack the clip over the map.
@@ -60,6 +63,10 @@ struct PlayView: View {
                 } else {
                     DayResultView(progress: progress)
                         .onAppear {
+                            // Once per day: a tab switch re-runs onAppear, and the
+                            // TabView keeps this view's state across it.
+                            guard resultShownFor != progress.date else { return }
+                            resultShownFor = progress.date
                             finished()
                             Telemetry.step(
                                 .resultShown, date: progress.date,
@@ -336,20 +343,26 @@ struct PlayView: View {
         progress = DayProgress.resume(Saved.progress, on: date)
         do {
             let loaded = try await client.day(date)
-            day = loaded
             // A day begun on another device, or under a player this one just
             // joined, carries on from where it got to. Best effort: a miss here
-            // only means starting from what this device remembers.
-            if progress.played.count < loaded.rounds.count,
-                let recorded = try? await client.progress(on: date, for: player)
-            {
+            // only means starting from what this device remembers. Seeded
+            // before `day` is set, so the first round shown is the right one.
+            let recorded =
+                progress.played.count < loaded.rounds.count ? try? await client.progress(on: date, for: player) : nil
+            // `try?` swallows a cancellation, and by now a new player's or
+            // date's load has reset `progress`: this day is not theirs.
+            guard !Task.isCancelled else { return }
+            if let recorded {
                 progress = progress.seeded(from: recorded, in: loaded)
                 Saved.progress = progress
             }
+            day = loaded
             Telemetry.step(
                 .dayLoaded, date: progress.date,
                 data: ["rounds": loaded.rounds.count, "played": progress.played.count])
         } catch {
+            // A new player or date cancels this load; the next one reports.
+            guard !Task.isCancelled else { return }
             Telemetry.requestFailed("day", error: error)
             // The server says why — nothing scheduled, or a date not yet open.
             message = (error as? GuessrError)?.errorDescription ?? String(localized: "Could not reach the rounds")
@@ -397,16 +410,23 @@ struct PlayView: View {
         scoring = true
         defer { scoring = false }
         let at = Coordinate(lat: pin.latitude, lng: pin.longitude)
+        let playedOn = progress.date
+        // Thinking time stops at the tap: the request and telemetry share it,
+        // and neither counts the network round trip.
+        let elapsed = ContinuousClock.now - roundShown
         do {
             // A round this player already guessed comes back with the score on
             // record, so a lost save cannot buy a better one.
             let score = try await client.score(
-                image: image, guess: at, date: progress.date, player: player, elapsed: .now - roundShown)
+                image: image, guess: at, date: playedOn, player: player, elapsed: elapsed)
+            // Midnight turned the day over while this was in flight: the play is
+            // recorded server-side, and today's progress is not where it belongs.
+            guard progress.date == playedOn else { return }
             progress.played.append(PlayedRound(image: image, guess: at, score: score))
             Saved.progress = progress
             Telemetry.step(
                 .guessed, date: progress.date, round: progress.played.count, clip: image,
-                data: ["points": score.points, "seconds": Int((ContinuousClock.now - roundShown).components.seconds)])
+                data: ["points": score.points, "seconds": Int(elapsed.components.seconds)])
             scored(score, progress)
             // The map travels from the guess out to the answer, and the reveal
             // grows in around it, rather than cutting to both.
@@ -414,11 +434,13 @@ struct PlayView: View {
                 (revealed, message, camera) = (true, nil, .region(Self.fit(at, score.answer)))
             }
         } catch let error as GuessrError where error.isFinal {
+            guard progress.date == playedOn else { return }
             // Refused, so retrying gets the same answer: say what the server said.
             day = nil
             message = error.localizedDescription
         } catch {
             Telemetry.requestFailed("score", error: error)
+            guard progress.date == playedOn else { return }
             message = String(localized: "Could not reach the scorer. Try that guess again.")
         }
     }
@@ -668,7 +690,7 @@ extension LinkPreview.Standing {
     }
 #endif
 
-/// The finished day: every round on the map, the total, and the text to share it.
+/// The finished day: the total, the text to share it, and every round on the map.
 struct DayResultView: View {
     let progress: DayProgress
     @State private var copied = false
@@ -691,22 +713,6 @@ struct DayResultView: View {
 
     var body: some View {
         List {
-            Section {
-                Map(selection: $replaying) {
-                    ForEach(Array(progress.played.enumerated()), id: \.offset) { i, r in
-                        Marker("\(i + 1)", coordinate: r.score.answer.location).tint(.green).tag(r.image)
-                        MapPolyline(coordinates: [r.guess.location, r.score.answer.location])
-                            .stroke(.green, lineWidth: 1.5)
-                        Annotation("", coordinate: r.guess.location, anchor: .center) {
-                            Circle().fill(Color.ink).frame(width: 8, height: 8)
-                        }
-                    }
-                }
-                .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
-                .background(Color.paper)
-                .frame(height: 280)
-                .listRowInsets(EdgeInsets())
-            }
             Section {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("You have completed today's game").font(.caption).foregroundStyle(.secondary)
@@ -746,8 +752,27 @@ struct DayResultView: View {
                     Text(Self.playAgain(from: context.date)).foregroundStyle(.secondary)
                 }
             }
+            Section {
+                Map(selection: $replaying) {
+                    ForEach(Array(progress.played.enumerated()), id: \.offset) { i, r in
+                        Marker("\(i + 1)", coordinate: r.score.answer.location).tint(.green).tag(r.image)
+                        MapPolyline(coordinates: [r.guess.location, r.score.answer.location])
+                            .stroke(.green, lineWidth: 1.5)
+                        Annotation("", coordinate: r.guess.location, anchor: .center) {
+                            Circle().fill(Color.ink).frame(width: 8, height: 8)
+                        }
+                    }
+                }
+                .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+                .background(Color.paper)
+                .frame(height: 280)
+                .listRowInsets(EdgeInsets())
+            }
         }
         .readableWidth(title: "Guessr", logo: true)
+        // The total and the share text are the page: an inline title keeps them
+        // above the fold, with the map of the rounds below.
+        .navigationBarTitleDisplayMode(.inline)
         .paper()
         .sheet(isPresented: Binding(get: { replaying != nil }, set: { if !$0 { replaying = nil } })) {
             if let round = progress.played.first(where: { $0.image == replaying }) {
@@ -858,7 +883,7 @@ struct ProgressSquares: View {
 
 /// The reveal: the points as the headline, the place under them, painted in the
 /// round's band color so the score reads before the number does. Only orange
-/// and up are painted: a grey round keeps a plain outline, so color on the card
+/// and up are painted: a gray round keeps a plain outline, so color on the card
 /// always means a good round.
 struct RevealCard: View {
     let round: PlayedRound

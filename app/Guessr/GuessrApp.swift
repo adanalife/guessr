@@ -202,6 +202,7 @@ struct GuessrApp: App {
     /// run, so a failure is retried on the next launch.
     private func foldInClip() async {
         let group = GroupPlayerStore()
+        group.clear(ifAdoptedIn: players)
         guard let clip = group.handedOver(besides: player) else { return }
         do {
             let moved = try await client.link(DeviceLink(id: player.id), from: clip)
@@ -251,11 +252,9 @@ final class Account {
     private var refreshing: Task<Void, Never>?
     /// Chatters whose lines this device keeps out of the chat: Twitch user id
     /// to the display name Settings lists them by. The viewer's own
-    /// moderation: it changes nothing on Twitch. A list from before names
-    /// were kept shows each chatter by id.
+    /// moderation: it changes nothing on Twitch.
     var hiddenChatters: [String: String] =
-        UserDefaults.standard.dictionary(forKey: "hidden-chatter-names") as? [String: String]
-        ?? Dictionary(uniqueKeysWithValues: (UserDefaults.standard.stringArray(forKey: "hidden-chatters") ?? []).map { ($0, $0) })
+        UserDefaults.standard.dictionary(forKey: "hidden-chatter-names") as? [String: String] ?? [:]
     {
         didSet { UserDefaults.standard.set(hiddenChatters, forKey: "hidden-chatter-names") }
     }
@@ -346,8 +345,13 @@ final class Account {
             defer { refreshing = nil }
             let renewed: TwitchSession?
             do { renewed = try await auth.renew(old, keptIn: store) } catch { return }  // a transport failure retries next time
-            // A sign-out, or another login, while the exchange ran wins.
-            guard session?.refreshToken == old.refreshToken else { return }
+            // A sign-out, or another login, while the exchange ran wins. `renew`
+            // has already saved or cleared the store for the old login, so put
+            // back what this process holds now, or a sign-out returns on relaunch.
+            guard session?.refreshToken == old.refreshToken else {
+                if let session { store.save(session) } else { store.clear() }
+                return
+            }
             if let renewed { adopt(renewed) } else { signOut() }
         }
         refreshing = exchange

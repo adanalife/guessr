@@ -27,7 +27,7 @@ permissions:
 # minute and GitHub cancels the whole burst, tail included, so staging sits on
 # an old commit with no failed run to notice and nothing left to re-run.
 # Queueing converges on the newest merge, and a 30-second upload isn't worth
-# optimising away. (Tag-triggered release.yml is unguarded — releases must ship.)
+# optimizing away. (Tag-triggered release.yml is unguarded — releases must ship.)
 concurrency:
   group: staging-deploy
   cancel-in-progress: false
@@ -82,7 +82,7 @@ jobs:
         if: hashFiles('api/wrangler.jsonc') != ''
         with:
           node-version-file: .tool-versions
-      - uses: astral-sh/setup-uv@v10.3.0 # no floating major tag published
+      - uses: astral-sh/setup-uv@v10.4.2 # no floating major tag published
         if: hashFiles('api/wrangler.jsonc') != ''
       - name: Deploy the Python Worker (staging)
         if: hashFiles('api/wrangler.jsonc') != ''

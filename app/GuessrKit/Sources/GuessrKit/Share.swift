@@ -11,7 +11,7 @@ public enum Share {
     public static let maxRoundScore = 5000
 
     /// Score bands, best first; a round takes the square of the first band it
-    /// clears. 4989 is a guess within a kilometre.
+    /// clears. 4989 is a guess within a kilometer.
     public static let bands: [(min: Int, square: String)] = [
         (4989, "🏆"), (4000, "🟩"), (2500, "🟨"), (1000, "🟧"), (0, "⬜"),
     ]
