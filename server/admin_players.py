@@ -72,6 +72,48 @@ ROUND_FIELDS = (
     "guess_lat", "guess_lng", "lat", "lng",
 )  # fmt: skip
 
+# A name search answers with a handful of people and their whole history: the
+# owner is looking for one player, and a term loose enough to match more than
+# this is a term to tighten.
+FOUND_ROWS = 10
+MAX_QUERY = MAX_NAME
+
+# Everyone whose name on the boards or whose private label contains the term,
+# most recent first. instr() rather than LIKE, so a `%` or `_` in the term is a
+# character and not a pattern. The smoke run's games are left out, so a total
+# here is the one the boards add up to.
+FIND = f"""
+  SELECT p.player_id,
+         {name_expr("p.player_id")} AS name,
+         n.alias, n.private_name, n.note,
+         COALESCE(n.starred, 0) AS starred,
+         COUNT(DISTINCT p.date) AS days,
+         SUM(p.points) AS points,
+         MAX(p.played_at) AS last_played
+    FROM plays p
+    LEFT JOIN players n ON n.player_id = p.player_id
+   WHERE {real()}
+   GROUP BY p.player_id
+  HAVING instr(lower(COALESCE(name, '')), lower(?1)) > 0
+      OR instr(lower(COALESCE(n.private_name, '')), lower(?1)) > 0
+   ORDER BY last_played DESC
+   LIMIT ?2"""
+
+
+def games_of(ids: list[str]) -> str:
+    """Every round the named players played, newest date first within a player
+    and in dealt order within a date -- PLAYS across dates, for a few people."""
+    return f"""
+  SELECT p.player_id, p.date,
+         d.position, p.image, p.km, p.points, p.guess_lat, p.guess_lng,
+         a.lat, a.lng, a.state
+    FROM plays p
+    JOIN answers a ON a.image = p.image
+    LEFT JOIN round_days d ON d.date = p.date AND d.image = p.image
+   WHERE p.player_id IN ({", ".join("?" * len(ids))}) AND {real()}
+   ORDER BY p.player_id, p.date DESC, d.position, p.played_at
+   LIMIT ?"""
+
 
 def note_problem(note) -> str | None:
     """What is wrong with a submitted note, or None. Absent and empty both mean
@@ -241,6 +283,59 @@ async def plays(db, who, params) -> tuple[int, dict, dict]:
         {"date": date, "players": group(rows, len(rows) == PLAY_ROWS)},
         NO_STORE,
     )
+
+
+def by_date(rows: list[dict], capped: bool) -> dict[str, list[dict]]:
+    """Rows into each player's games, one entry per date. A date the LIMIT cut
+    is dropped rather than shown short, as group() drops a cut player: a total
+    missing a round is a wrong answer. Only the last date can be cut."""
+    out: dict[str, list[dict]] = {}
+    last = None
+    for row in rows:
+        games = out.setdefault(row["player_id"], [])
+        if not games or games[-1]["date"] != row["date"]:
+            games.append({"date": row["date"], "total": 0, "rounds": []})
+        last = games
+        games[-1]["total"] += row["points"]
+        games[-1]["rounds"].append({k: row[k] for k in ROUND_FIELDS})
+    if capped and last:
+        last.pop()
+    return out
+
+
+async def find(db, who, params) -> tuple[int, dict, dict]:
+    """GET /admin/player?name= -- the people a name finds, each with every game
+    they played and their best day. Matched on the name a board shows and on the
+    owner's private label, in any letter case. No player id is served: the
+    caller asked by name and needs nothing to ask again with."""
+    if refused := refusal(who):
+        return refused
+    term = (params.get("name") or "").strip()
+    if not term or len(term) > MAX_QUERY:
+        return (
+            400,
+            {"error": f"expected ?name= of 1 to {MAX_QUERY} characters"},
+            NO_STORE,
+        )
+    found = await db.fetchall(FIND, term, FOUND_ROWS)
+    ids = [p["player_id"] for p in found]
+    rows = await db.fetchall(games_of(ids), *ids, PLAY_ROWS) if ids else []
+    games = by_date(rows, len(rows) == PLAY_ROWS)
+    people = []
+    for p in found:
+        played = games.get(p["player_id"], [])
+        # max() keeps the first of equals, and dates arrive newest first.
+        top = max(played, key=lambda g: g["total"], default=None)
+        people.append(
+            {
+                **{k: v for k, v in p.items() if k != "player_id"},
+                "name": p["name"] or PLACEHOLDER,
+                "starred": bool(p["starred"]),
+                "best": top and {"date": top["date"], "total": top["total"]},
+                "games": played,
+            }
+        )
+    return 200, {"name": term, "players": people}, NO_STORE
 
 
 async def _board_row(db, who, params, now):
