@@ -175,15 +175,20 @@ public struct TwitchAuth: Sendable {
     public var clientID: String
     public var session: URLSession
     public var base: URL
+    /// The least `poll` waits between asks, whatever interval Twitch names.
+    /// A test against a stub sets it to zero.
+    public var minInterval: Duration
 
     public init(
         clientID: String,
         session: URLSession = .shared,
-        base: URL = URL(string: "https://id.twitch.tv/oauth2")!
+        base: URL = URL(string: "https://id.twitch.tv/oauth2")!,
+        minInterval: Duration = .seconds(1)
     ) {
         self.clientID = clientID
         self.session = session
         self.base = base
+        self.minInterval = minInterval
     }
 
     public var isConfigured: Bool { !clientID.isEmpty }
@@ -207,7 +212,7 @@ public struct TwitchAuth: Sendable {
     public func poll(_ code: DeviceCode, scopes: [String] = TwitchAuth.scopes) async throws -> TwitchSession {
         let deadline = Date.now.addingTimeInterval(TimeInterval(code.expiresIn))
         while Date.now < deadline {
-            try await Task.sleep(for: .seconds(max(code.interval, 1)))
+            try await Task.sleep(for: max(.seconds(code.interval), minInterval))
             let data: Data
             let response: URLResponse
             do {

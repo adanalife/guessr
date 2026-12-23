@@ -16,7 +16,7 @@ Each handler takes the resolved `Caller` (None when nobody signed in) and return
 from server import rules
 from server.admin_auth import NO_STORE, refusal
 from server.guesses import at_rank
-from server.leaderboard import PLACEHOLDER, name_expr, served, standings
+from server.leaderboard import PLACEHOLDER, name_expr, real, served, standings
 
 # A paste that ran away is not a note; the length is the only thing refused.
 MAX_NOTE = 500
@@ -49,7 +49,10 @@ PLAYERS = f"""
 # `answers` is an inner join because 0004 made plays.image reference it.
 # `round_days` is a LEFT JOIN because old plays sit on images never scheduled
 # under their date, and they are the games somebody is most likely asking about.
-# Ordered so grouping is one pass and rounds arrive in the order they were dealt.
+# Ordered so grouping is one pass and rounds arrive in the order they were dealt,
+# or, on a replayed date with no schedule, the order they were played. The
+# smoke run's games are left out as the boards leave them out, so a player's
+# place in this list is the rank /admin/board-note resolves.
 PLAYS = f"""
   SELECT p.player_id,
          {name_expr("p.player_id")} AS name,
@@ -60,8 +63,8 @@ PLAYS = f"""
     JOIN answers a ON a.image = p.image
     LEFT JOIN players n ON n.player_id = p.player_id
     LEFT JOIN round_days d ON d.date = p.date AND d.image = p.image
-   WHERE p.date = ?
-   ORDER BY p.player_id, d.position
+   WHERE p.date = ? AND {real()}
+   ORDER BY p.player_id, d.position, p.played_at
    LIMIT ?"""
 
 ROUND_FIELDS = (
@@ -159,6 +162,21 @@ async def players(db, who) -> tuple[int, dict, dict]:
     return 200, {"players": await db.fetchall(PLAYERS, PLAYER_ROWS)}, NO_STORE
 
 
+async def all_guesses(db, who) -> tuple[int, dict, dict]:
+    """GET /admin/guesses -- every pin a person dropped, as a bare [lat, lng]
+    pair, for a map of where people guess. Coordinates only: no date, player or
+    score, so a pair says "here" and nothing else about anyone. The two columns
+    are written together, so one IS NOT NULL also skips every play from before
+    they existed."""
+    if refused := refusal(who):
+        return refused
+    rows = await db.fetchall(
+        "SELECT guess_lat, guess_lng FROM plays "
+        f"WHERE guess_lat IS NOT NULL AND {real('plays')}"
+    )
+    return 200, {"guesses": [[r["guess_lat"], r["guess_lng"]] for r in rows]}, NO_STORE
+
+
 async def note_player(db, who, body) -> tuple[int, dict, dict]:
     """POST /admin/players {player_id, note}"""
     if refused := refusal(who):
@@ -228,11 +246,15 @@ async def plays(db, who, params) -> tuple[int, dict, dict]:
 async def _board_row(db, who, params, now):
     """The row a board+rank names, resolved by the same at_rank() the public
     drilldown uses -- a second answer to "who is #2" would put a note on the
-    wrong person. Returns (refusal, None) or (None, found)."""
+    wrong person. Returns (refusal, None) or (None, found).
+
+    A date still open resolves too, in the order /admin/plays lists it (best
+    total first, player id breaking a tie): the owner reads that day's
+    standings there, and a row of them has to be markable."""
     if refused := refusal(who):
         return refused, None
     board = params.get("board") or "daily"
-    found = await at_rank(db, board, params, now)
+    found = await at_rank(db, board, params, now, open_ok=True)
     if "error" in found:
         return (found["status"], {"error": found["error"]}, NO_STORE), None
     return None, {**found, "board": board}
@@ -296,13 +318,14 @@ async def board_marks(db, who, params, now=None) -> tuple[int, dict, dict]:
     with the owner's marks on it, as [label, private_name, starred], so a
     surface showing the public board can relabel and star it. The label is
     there to be matched against the public row: a running board can reorder
-    between two reads, and a mark must not slide onto the row below."""
+    between two reads, and a mark must not slide onto the row below. A date
+    still open is served, as it is for a single row's note."""
     if refused := refusal(who):
         return refused
     board = params.get("board") or "daily"
     if board not in ("daily", "monthly"):
         return 400, {"error": "board must be daily or monthly"}, NO_STORE
-    period, _, error = await served(db, board, params, now)
+    period, _, error = await served(db, board, params, now, open_ok=True)
     if error:
         return 400, {"error": error}, NO_STORE
     results, names = await standings(db, board, period)

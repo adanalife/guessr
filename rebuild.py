@@ -139,7 +139,7 @@ def check(image: str, row: dict, ms: int | None, slug: str) -> list[str]:
         problems.append(
             f"the round was cut at {row['clip_ts_sec']}s, the key says "
             f"{ms / 1000}s. The key is what the cache promises, so a rebuild "
-            "cannot honour both"
+            "cannot honor both"
         )
     if not (CORPUS / f"{slug}.MP4").exists():
         problems.append(

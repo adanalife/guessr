@@ -76,10 +76,47 @@ async def test_progress() -> None:
         "filmed": "2018-03-20",
     }, first
 
+    # A play whose round was swapped out of the day keeps its row, after the
+    # dealt ones, though it was played first.
+    await db.execute(
+        "INSERT INTO answers (image, lat, lng, state, filmed) VALUES ('9.mp4', 34, -118, 'CA', '2018-03-20')"
+    )
+    await db.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, played_at)"
+        " VALUES (?, ?, '9.mp4', 1, 1, '2026-08-01 00:00:00')",
+        DATE,
+        PHONE,
+    )
+    _, swapped = await progress(db, {"date": DATE, "player_id": PHONE})
+    assert [r["image"] for r in swapped["rounds"]] == ["1.mp4", "2.mp4", "9.mp4"], (
+        swapped
+    )
+
     _, other = await progress(db, {"date": "2026-08-03", "player_id": PHONE})
     assert other["rounds"] == [], "a date the player never played has rounds"
     _, nobody = await progress(db, {"date": DATE, "player_id": "stranger"})
     assert nobody["rounds"] == [], "a stranger sees plays"
+
+    # A replayed date has no round_days, so played_at is the only order. Inserted
+    # in neither image nor played order, so neither the key nor rowid sorts them.
+    replay = "2026-07-01"
+    for img, at in (
+        ("2.mp4", "2026-07-01 10:00:02"),
+        ("3.mp4", "2026-07-01 10:00:00"),
+        ("1.mp4", "2026-07-01 10:00:01"),
+    ):
+        await db.execute(
+            "INSERT INTO plays (date, player_id, image, km, points, played_at)"
+            " VALUES (?, ?, ?, 1, 1, ?)",
+            replay,
+            PHONE,
+            img,
+            at,
+        )
+    _, replayed = await progress(db, {"date": replay, "player_id": PHONE})
+    assert [r["image"] for r in replayed["rounds"]] == ["3.mp4", "1.mp4", "2.mp4"], (
+        replayed
+    )
 
 
 async def test_streak() -> None:

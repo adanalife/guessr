@@ -227,7 +227,7 @@ map tiles rather than on the page.
 
 `server/` holds the endpoints, as one Starlette app (`server/app.py`) that the
 Python Worker in `api/` serves: `/api/day`, `/api/score`, `/api/leaderboard`,
-`/api/guesses`, `/api/live`, `/api/link`, everything under `/admin/`, and the
+`/api/guesses`, `/api/near`, `/api/live`, `/api/link`, everything under `/admin/`, and the
 clips under `/clips/`. The Pages project in front of it keeps one Function,
 `functions/_middleware.js`, which hands those three prefixes to the Worker
 through the project's `API` service binding and leaves the static site to Pages.
@@ -281,7 +281,7 @@ command refuses rather than guesses whenever the key and the round disagree.
 There is deliberately no `rounds:prod:push`. Production is reached only through
 `task rounds:topup`, whose contract — only what is missing, never inside the
 review window, never a clip the tier already holds — is exactly what a bare push
-of a fresh `rounds.sql` would not honour.
+of a fresh `rounds.sql` would not honor.
 
 Staging's schedule keeps itself filled, because it is what every preview deploy
 is smoke-tested against: a lapsed one turns the whole open PR queue red at once,
@@ -370,6 +370,18 @@ player just linked to, carries on from there. The id is a credential, so it
 travels in a POST body rather than a query string; the answers come back
 because the player already saw them at the reveal.
 
+### A player's stats
+
+`POST /api/stats {player_id}` answers that player's whole record as the numbers
+the page's stats dialog draws: totals (`rounds`, `games`, `finished` days,
+`points`, `first` date), the current `streak` and the `longest`, `avg_round`,
+`avg_game`, `median_km`, the `best_game`, the `best_round` and `worst_round`, a
+histogram of misses (`misses`, one count per bucket under each of
+`miss_edges_km` and one past the last), and average points `by_state` (hardest
+first), `by_position` and per month (`months`). A player with no plays gets
+`{rounds: 0}`. One read of the player's plays, summed in Python; a POST for the
+same reason `/api/progress` is.
+
 ### Linking a second device
 
 An id per browser means a player who plays on a phone and a desktop is two
@@ -444,6 +456,10 @@ has no path out of the browser holding it.
 being `[name, points]` pairs, best first. Ten of them, since the overlay renders
 five and the extra leaves room to filter without a second request.
 
+`board=best` is the best single days ever played, closed dates only: one row
+per player per date (so a player can hold several), with `dates` parallel to
+`rows` naming the day of each total, and no `prev`.
+
 `prev`, parallel to `rows`, is each player's position on the board before:
 the day before for a daily board, and for the running month the same month
 without its newest closed day or anything still open. `0` marks a player who
@@ -454,7 +470,7 @@ rows, so someone just off yesterday's top ten reads as moved rather than new.
 
 The **daily** board is the most recently *closed* date, never one still filling.
 Three dates are open at once, so "today" isn't a single answer, and the
-alternative — the streamer's own date, labelled in-progress — puts a board on
+alternative — the streamer's own date, labeled in-progress — puts a board on
 screen that can reorder while it's up. The **monthly** board is a running total
 over the current month and needs no closing rule, because a sum has nothing to
 settle.
@@ -488,7 +504,7 @@ query; until then it would be a table with nothing to hold.
 
 One name does not come from the wordlist. `players` maps a player id to an alias
 an operator set by hand, and it wins over the one the player drew — for the
-friends and regulars worth recognising by name:
+friends and regulars worth recognizing by name:
 
 ```sh
 task player:prod ID=<player_id> NAME='Phil' NOTE='met at the meetup'
@@ -497,14 +513,14 @@ task player:prod ID=<player_id> NAME='Phil' NOTE='met at the meetup'
 The ids come out of `task stats:prod`, which prints one beside every best-day
 score. **`NAME` is published** — it replaces that player's own name everywhere
 one renders, the stream overlay included — while `NOTE` is read by nothing and
-served by nothing. So a note alone recognises somebody without announcing what
-you recognised them by, which is usually the one you want. Either argument left
+served by nothing. So a note alone recognizes somebody without announcing what
+you recognized them by, which is usually the one you want. Either argument left
 empty clears it.
 
 The note has a page of its own, since it is the half you reach for most and the
 half that needs no decision: `/admin/notes` lists everyone who has played, most
 recent first, and takes a note against any of them. It is the same lookup as
-`stats:prod` with the write attached, so recognising a regular takes no copying
+`stats:prod` with the write attached, so recognizing a regular takes no copying
 of a player id between two terminals. It writes `note` and only `note` —
 setting a published `NAME` stays the task above, deliberately, because that one
 is a decision rather than a jotting.
@@ -532,7 +548,7 @@ The same route also reads and writes the owner's two other marks on a player:
 the note, so a friend can read as "Phil" on the console while the board and the
 overlay still say whatever they drew. `/admin/board-marks?board=` (with the
 same optional `date` or `month`) returns every row of a board as
-`[label, private_name, starred]`, for relabelling a public board without
+`[label, private_name, starred]`, for relabeling a public board without
 handing out an id. The label is there so a caller can check it against the
 public row before trusting the position.
 
@@ -541,7 +557,7 @@ moved server-side carried their coordinates in `rounds.json`, and that file is i
 this repo's git history. The current set is a later regeneration and most of it
 is clear of them, but some of its rounds are cut from a clip that also appeared
 in one of those sets — and those sets' coordinates were clip-level, so for those
-the answer is a couple of kilometres and a `git log` away. The endpoint is the
+the answer is a couple of kilometers and a `git log` away. The endpoint is the
 mechanism; a set with no overlap at all is what would make it the guarantee.
 
 How many is a query rather than a number to keep here: the pool grows with every
@@ -560,7 +576,7 @@ deleting the clips it was about to replace, and the rejected set is left in
 The live game is untouched by any of it either way: what players see is rows in
 D1 and objects in R2, and a generation writes neither until it is published.
 
-`favicon.svg` is the map pin, drawn as the adanalife mark — ring, centre dot,
+`favicon.svg` is the map pin, drawn as the adanalife mark — ring, center dot,
 bead on the upper-right shoulder — with the ring pulled down to a point, so it
 reads as both. It's the source every other icon derives from.
 
@@ -704,7 +720,7 @@ Guessr #1
 18,204 / 25,000
 ```
 
-A guess within a kilometre of the truth takes a 🏆 instead of its square. The bar
+A guess within a kilometer of the truth takes a 🏆 instead of its square. The bar
 is set from `plays` rather than picked: 2.7% of recorded guesses land inside 1 km,
 so it turns up in roughly one game in eight.
 
@@ -818,10 +834,10 @@ perfect guess is luck. So candidates are scored first, using the SigLIP2
 `frame_embeddings` that already back the `!find` command.
 
 The question the score asks is **"do visually similar frames come from nearby
-places?"** For each candidate, take its 25 nearest neighbours in embedding space
+places?"** For each candidate, take its 25 nearest neighbors in embedding space
 and measure the median great-circle distance from the candidate's true location
 to theirs. A tight cluster means the image carries real location signal; a
-median in the thousands of kilometres means the look is generic.
+median in the thousands of kilometers means the look is generic.
 
 It discriminates sharply. In one 150-clip pool the best-scoring frames were a
 street corner in San Francisco's Mission District and a Yellowstone campground
@@ -834,8 +850,8 @@ Two things the implementation has to get right:
   same road: near-identical and a mile apart. Left in, every clip scores as
   perfectly locatable. Date is a rough proxy for "the same drive."
 - **Use iterative scan.** The day filter is applied during the HNSW scan, so
-  without `hnsw.iterative_scan` a candidate whose neighbourhood is mostly
-  same-day comes back with a handful of neighbours, sometimes zero, and its
+  without `hnsw.iterative_scan` a candidate whose neighborhood is mostly
+  same-day comes back with a handful of neighbors, sometimes zero, and its
   median is noise. It's also about 5x faster than the exhaustive fallback.
 - **Score several moments per clip.** A clip is ~3 minutes of driving with ~32
   frame embeddings, and its moments vary in quality far more than clips do —
@@ -856,12 +872,12 @@ roads the van drove most.
 ### The second signal: distinctiveness
 
 Geographic spread alone rewards a frame it shouldn't. Empty two-lane blacktop,
-fog and open sky come back with a tight neighbour cluster — not because the
+fog and open sky come back with a tight neighbor cluster — not because the
 image carries location signal, but because the corpus drove that same road on
 several other days, so its near-identical twins really are all in one place. The
 score says *locatable*; a human player has nothing to work with.
 
-The same neighbours separate the two cases for free, as the **mean cosine
+The same neighbors separate the two cases for free, as the **mean cosine
 distance** to them: near-duplicates sit low, a frame with no visual twin
 anywhere in the corpus sits high. It is close to independent of the geographic
 spread (Spearman ρ ≈ 0.19 over a 400-clip pool), so it is real extra
@@ -874,7 +890,7 @@ over three seeds and moved nothing the weight was not already moving, while
 costing worst-case locatability on two of the three. One mechanism per signal.
 
 Sorting the ranked set by this signal is the clearest way to see what it does. At
-the top: a ferry deck, a signed visitor centre, a harbour full of boats, a
+the top: a ferry deck, a signed visitor center, a harbor full of boats, a
 grocery storefront. At the bottom: five near-identical shots of empty Wyoming
 highway, a foggy field, and a frame that is mostly cloud.
 
@@ -920,20 +936,20 @@ clips:push` will not upload a set that fails it.
   those are worth only as much as the player's disinclination to run `git log`.
   Fine for a beta; a regeneration closes it.
 
-## Licence
+## License
 
-Two licences, because there are two kinds of thing here.
+Two licenses, because there are two kinds of thing here.
 
 The **code** is MIT — `LICENSE`, unchanged and unqualified. Take it.
 
 The **footage** is not licensed at all: the clips a round serves, the frames cut
 from them and the derived stills are **© A Dana Life, all rights reserved** —
 `LICENSE-CONTENT`. Published so the game can be played, and for nothing else.
-Licences, commercial ones included, are available by asking.
+Licenses, commercial ones included, are available by asking.
 
 The asymmetry is the point. The code is worth more shared than withheld; the
 footage is a year of driving that cannot be re-shot and is the reason the game
-can exist. The two directions are also not equally reversible — **a licence, once
+can exist. The two directions are also not equally reversible — **a license, once
 given, cannot be withdrawn from copies already distributed** — so a permissive
 grant is a one-way door, while starting closed leaves both moves available.
 
@@ -942,10 +958,10 @@ Two consequences worth stating rather than leaving to be discovered:
 - **The split is by kind, not by directory.** A clip carries its terms wherever
   it is — in R2, on the page, saved off the page. Every clip also carries the
   credit in its container metadata and a mark in its corner (see *How a round is
-  built*), so a file that has travelled away from here still says where it came
+  built*), so a file that has traveled away from here still says where it came
   from.
 - **The history predates the split.** Round sets used to be committed, so
   dashcam frames are in this repo's git history from a time when `LICENSE` was
-  the only licence here. Nothing retroactively relicenses those objects. The
+  the only license here. Nothing retroactively relicenses those objects. The
   media stopped being committed in [#53](https://github.com/adanalife/guessr/pull/53),
   so nothing new joins them.

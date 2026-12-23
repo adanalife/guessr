@@ -98,7 +98,8 @@ public struct UserFact: Hashable, Identifiable, Sendable {
     /// A viewer's command and the bot's answer, as one quiet line: who asked,
     /// what they asked, and as much of the answer as fits. An app draws it in
     /// a button that opens the answer in full, at which point this line drops
-    /// the preview and the chevron turns down.
+    /// the preview, turns the chevron down, and reads at the chat's own size
+    /// with no one-line limit.
     public struct ChatExchangeRow: View {
         public var name: String
         /// The asker's name color; nil reads secondary.
@@ -123,8 +124,10 @@ public struct UserFact: Hashable, Identifiable, Sendable {
                     Text("→ \(answer)").foregroundStyle(.tertiary)
                 }
             }
-            .font(.caption)
-            .lineLimit(1)
+            // Folded, the row is a quiet one-liner; open, it reads at the chat's
+            // own size, like the bot's answer drawn under it.
+            .font(open ? nil : .caption)
+            .lineLimit(open ? nil : 1)
             .accessibilityElement(children: .combine)
         }
     }
@@ -148,16 +151,13 @@ public struct UserFact: Hashable, Identifiable, Sendable {
         )
     }
 
-    /// Twitch's emote art for an id. The 2.0 asset drawn at 2x lands at about a
-    /// line of text, and the dark variant suits the chat log.
+    /// Emote art for an id. A third-party emote (BTTV, 7TV, FFZ, from the
+    /// console's table) is named by its whole image URL, used as-is; anything
+    /// else is a Twitch id, whose 2.0 dark asset suits the chat log. Both are
+    /// 2x art, which lands at about a line of text drawn at 2x.
     public func emoteURL(_ id: String) -> URL? {
-        URL(string: "https://static-cdn.jtvnw.net/emoticons/v2/\(id)/default/dark/2.0")
-    }
-
-    // ponytail: URLSession's cache is the only cache.
-    public func emoteImage(_ id: String) async -> Image? {
-        guard let url = emoteURL(id) else { return nil }
-        return await remoteImage(url, scale: 2)
+        if id.hasPrefix("https://") { return URL(string: id) }
+        return URL(string: "https://static-cdn.jtvnw.net/emoticons/v2/\(id)/default/dark/2.0")
     }
 
     /// Art off the network at a known scale — the chat log's emotes and its
@@ -206,6 +206,7 @@ public struct UserFact: Hashable, Identifiable, Sendable {
         var warn: ((String) -> Void)?
         var hide: (() -> Void)?
         var report: URL?
+        var profile: (() -> Void)?
         @Environment(\.openURL) private var openURL
         /// Whether the system translation sheet is up for this line.
         @State private var translating = false
@@ -215,12 +216,12 @@ public struct UserFact: Hashable, Identifiable, Sendable {
         @State private var reason = ""
 
         /// `translatable` is the text the Translate item offers, nil for none;
-        /// `name` is who the ban confirmation names; `reply`, when given,
-        /// heads the menu.
+        /// `name` is who the ban confirmation names; `profile`, when given,
+        /// heads the menu as the way to the chatter's card, then `reply`.
         public init(
             translatable: String?, name: String, delete: (() -> Void)?, ban: ((Int, String?) -> Void)?,
             reply: (() -> Void)? = nil, warn: ((String) -> Void)? = nil,
-            hide: (() -> Void)? = nil, report: URL? = nil
+            hide: (() -> Void)? = nil, report: URL? = nil, profile: (() -> Void)? = nil
         ) {
             self.translatable = translatable
             self.name = name
@@ -230,6 +231,7 @@ public struct UserFact: Hashable, Identifiable, Sendable {
             self.warn = warn
             self.hide = hide
             self.report = report
+            self.profile = profile
         }
 
         /// The typed reason, nil when the field was left blank.
@@ -248,6 +250,9 @@ public struct UserFact: Hashable, Identifiable, Sendable {
                 // time palls.
                 content
                     .contextMenu {
+                        if let profile {
+                            Button(String(localized: "View profile", bundle: .module), systemImage: "person.crop.circle", action: profile)
+                        }
                         if let reply {
                             Button(String(localized: "Reply", bundle: .module), systemImage: "arrowshape.turn.up.left", action: reply)
                         }
@@ -313,32 +318,48 @@ public struct UserFact: Hashable, Identifiable, Sendable {
         }
     }
 
-    /// A chatter's card, from a tap on their line: avatar, how long they have
-    /// been on Twitch, and what they have said in this session. `recent` is
-    /// their lines' text from the log, oldest first — the ring, not an API, so
-    /// it is only what this device saw. `load` reads the profile; until it
-    /// answers, or if it fails, the card shows the name it was opened with.
-    /// `details` reads what the app knows of the chatter beyond Twitch — its
-    /// own stats, say — drawn as label/value rows under the name.
-    public struct UserCard: View {
+    /// A chatter's card, from a tap on their line, in the order every card
+    /// of theirs shares: who they are, what the app knows of them, what they
+    /// have said in this session, the app's own content, then the way out to
+    /// Twitch. `recent` is their lines' text from the log, oldest first — the
+    /// ring, not an API, so it is only what this device saw. `load` reads the
+    /// profile; until it answers, or if it fails, the card shows the name it
+    /// was opened with. `details` reads what the app knows of the chatter
+    /// beyond Twitch — its own stats, say — drawn as label/value rows.
+    ///
+    /// `badges` are short tags beside the name (a star, "bot") and
+    /// `subtitles` are lines under it (a former name). A change to `reread`
+    /// reads `details` again and leaves the profile and avatar alone.
+    /// `extras` is the app's own content — its actions, say — drawn above the
+    /// footer.
+    public struct UserCard<Extras: View>: View {
         var displayName: String
         var login: String
+        var badges: [String]
+        var subtitles: [String]
         var recent: [String]
+        var reread: Int
         var load: () async -> TwitchUser?
         var details: () async -> [UserFact]
+        var extras: Extras
         @State private var user: TwitchUser?
         @State private var avatar: Image?
         @State private var facts: [UserFact] = []
 
         public init(
-            displayName: String, login: String, recent: [String], load: @escaping () async -> TwitchUser?,
-            details: @escaping () async -> [UserFact] = { [] }
+            displayName: String, login: String, badges: [String] = [], subtitles: [String] = [], recent: [String],
+            reread: Int = 0, load: @escaping () async -> TwitchUser?,
+            details: @escaping () async -> [UserFact] = { [] }, @ViewBuilder extras: () -> Extras
         ) {
             self.displayName = displayName
             self.login = login
+            self.badges = badges
+            self.subtitles = subtitles
             self.recent = recent
+            self.reread = reread
             self.load = load
             self.details = details
+            self.extras = extras()
         }
 
         public var body: some View {
@@ -352,17 +373,24 @@ public struct UserFact: Hashable, Identifiable, Sendable {
                         .clipShape(Circle())
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(user?.displayName ?? displayName).font(.headline)
-                        if let user {
-                            Text("On Twitch since \(user.createdAt.formatted(.dateTime.month(.wide).year()))", bundle: .module)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                        HStack(spacing: 6) {
+                            Text(user?.displayName ?? displayName).font(.headline)
+                            ForEach(badges, id: \.self) { badge in
+                                Text(badge)
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(.quaternary, in: .capsule)
+                            }
                         }
-                    }
-                    Spacer()
-                    if let url = URL(string: "https://www.twitch.tv/\(login)") {
-                        Link(destination: url) { Image(systemName: "arrow.up.right.square") }
-                            .accessibilityLabel(String(localized: "Open \(displayName) on Twitch", bundle: .module))
+                        Group {
+                            if let user {
+                                Text("On Twitch since \(user.createdAt.formatted(.dateTime.month(.wide).year()))", bundle: .module)
+                            }
+                            ForEach(subtitles, id: \.self) { Text($0) }
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     }
                 }
                 if !facts.isEmpty {
@@ -386,6 +414,13 @@ public struct UserFact: Hashable, Identifiable, Sendable {
                         }
                     }
                 }
+                extras
+                if let url = URL(string: "https://www.twitch.tv/\(login)") {
+                    Link(destination: url) {
+                        Label(String(localized: "Open \(displayName) on Twitch", bundle: .module), systemImage: "arrow.up.right.square")
+                    }
+                    .font(.subheadline)
+                }
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -393,7 +428,21 @@ public struct UserFact: Hashable, Identifiable, Sendable {
                 user = await load()
                 if let url = user?.profileImage { avatar = await remoteImage(url, scale: 1) }
             }
-            .task { facts = await details() }
+            .task(id: reread) { facts = await details() }
+        }
+    }
+
+    extension UserCard where Extras == EmptyView {
+        /// A card with nothing of the app's own above the footer.
+        public init(
+            displayName: String, login: String, badges: [String] = [], subtitles: [String] = [], recent: [String],
+            reread: Int = 0, load: @escaping () async -> TwitchUser?,
+            details: @escaping () async -> [UserFact] = { [] }
+        ) {
+            self.init(
+                displayName: displayName, login: login, badges: badges, subtitles: subtitles, recent: recent,
+                reread: reread, load: load, details: details
+            ) { EmptyView() }
         }
     }
 #endif

@@ -11,12 +11,16 @@ import datetime as dt
 from server import rules
 from server.db import Sqlite
 from server.leaderboard import (
+    CACHE,
     DAILY,
     MONTHLY,
+    PREV_CACHE,
     PREV_DAILY,
     PREV_MONTHLY,
+    PREV_TTL,
     label,
     leaderboard,
+    span,
 )
 
 NOW = dt.datetime(2026, 8, 20, 12, tzinfo=dt.UTC)
@@ -26,7 +30,9 @@ MONTH = "2026-08"
 
 def db(rows) -> Sqlite:
     """rows: (date, player, image, points, handle[, played_at]). played_at is a
-    plain string, so a test can hand-place rows in time."""
+    plain string, so a test can hand-place rows in time. A new database starts
+    with no cached previous board, so every test reads its own."""
+    PREV_CACHE.clear()
     d = Sqlite().migrate()
     for image in {r[2] for r in rows} | {"a.jpg"}:
         d.conn.execute(
@@ -214,7 +220,7 @@ async def test_handler() -> None:
     for b in ("weekly", "Daily", "MONTHLY", "all", "daily' OR 1=1"):
         assert (await get(board=b))[:2] == (
             400,
-            {"error": "board must be daily or monthly"},
+            {"error": "board must be daily, monthly or best"},
         ), b
 
     status, body, headers = await get(board="daily", date="2020-01-01")
@@ -365,9 +371,118 @@ async def test_prev() -> None:
     assert "prev" not in (await leaderboard(fresh, {"board": "monthly"}, NOW))[1]
 
 
+async def test_prev_cache() -> None:
+    """A previous board is read once per window and reread after it, while the
+    served board is read on every request."""
+    d = db(
+        [
+            ("2026-08-15", "p1", "a.jpg", 900, "Lucky Overpass"),
+            (DAY, "p2", "a.jpg", 400, "Winding Valley"),
+        ]
+    )
+    reads = []
+    fetchall = d.fetchall
+
+    async def counted(sql, *args):
+        reads.append(sql)
+        return await fetchall(sql, *args)
+
+    d.fetchall = counted
+
+    async def get(now):
+        reads.clear()
+        body = (await leaderboard(d, {"board": "monthly"}, now))[1]
+        return body["prev"], reads.count(MONTHLY), reads.count(PREV_MONTHLY)
+
+    assert await get(NOW) == ([1, 0], 1, 1)
+    within = NOW + PREV_TTL - dt.timedelta(seconds=1)
+    assert await get(within) == ([1, 0], 1, 0)
+    # A link merge folds p1 into p2 inside the window: served late, then reread.
+    # p2 now leads with p1's plays, and the cached board has only p1 on it.
+    d.conn.execute("UPDATE plays SET player_id = 'p2' WHERE player_id = 'p1'")
+    assert await get(within) == ([0], 1, 0)
+    assert await get(NOW + PREV_TTL) == ([1], 1, 1)
+    # A board nobody asks for again does not stay: past its minute, the next
+    # read of any board that misses the cache drops it.
+    await leaderboard(d, {"board": "daily"}, NOW + 2 * PREV_TTL)
+    assert [key[0] for key in PREV_CACHE] == [PREV_DAILY], list(PREV_CACHE)
+
+
+async def test_best() -> None:
+    d = db(
+        [
+            (DAY, "p1", "a.jpg", 100, "Amber Basin"),
+            (DAY, "p1", "b.jpg", 300, "Amber Basin"),
+            ("2026-08-15", "p1", "a.jpg", 500, "Amber Basin"),
+            ("2026-08-15", "p2", "a.jpg", 250, "Amber Basin"),
+            ("2026-08-14", "p3", "a.jpg", 50, None),
+            # Today is still open, so its total does not place yet.
+            ("2026-08-20", "p2", "a.jpg", 9000, "Amber Basin"),
+        ]
+    )
+    status, body, _ = await leaderboard(d, {"board": "best"}, NOW)
+    assert status == 200
+    # Same player twice keeps one name; a different player wearing it is numbered.
+    assert body == {
+        "board": "best",
+        "period": "all",
+        "rows": [
+            ["Amber Basin (1)", 500],
+            ["Amber Basin (1)", 400],
+            ["Amber Basin (2)", 250],
+            ["anonymous", 50],
+        ],
+        "dates": ["2026-08-15", DAY, "2026-08-15", "2026-08-14"],
+    }, body
+    for q in ({"date": DAY}, {"month": MONTH}):
+        assert (await leaderboard(d, {"board": "best", **q}, NOW))[0] == 400, q
+
+
+async def test_smoke_player() -> None:
+    # The smoke run's pin (exactly 40, -100) keeps it off every board, and a
+    # day only it played is not the newest board worth showing.
+    d = db(
+        [
+            ("2026-08-18", "p1", "a.jpg", 100, "Amber Basin"),
+            (DAY, "smoke", "a.jpg", 5000, "Midnight Lookout"),
+            ("2026-08-18", "smoke", "b.jpg", 5000, "Midnight Lookout"),
+        ]
+    )
+    d.conn.execute(
+        "UPDATE plays SET guess_lat = 40, guess_lng = -100 WHERE player_id = 'smoke'"
+    )
+    # A real guess near the pin, and one stored before guesses were (NULL),
+    # both still count.
+    d.conn.execute(
+        "UPDATE plays SET guess_lat = 40, guess_lng = -100.5 WHERE player_id = 'p1'"
+    )
+    for q in ({"board": "daily"}, {"board": "monthly"}, {"board": "best"}):
+        status, body, _ = await leaderboard(d, q, NOW)
+        assert status == 200 and body["rows"] == [["Amber Basin", 100]], (q, body)
+    assert (await leaderboard(d, {"board": "daily"}, NOW))[1]["period"] == "2026-08-18"
+    d.conn.execute(
+        "UPDATE plays SET guess_lat = NULL, guess_lng = NULL WHERE player_id = 'p1'"
+    )
+    assert board(d, DAILY, "2026-08-18") == [["Amber Basin", 100]]
+
+
+def test_open_ok_cache() -> None:
+    # The owner's read of a date still open is a minute's cache, not a closed
+    # date's hour: its standings still move.
+    assert span("daily", {"date": "2026-08-20"}, NOW, open_ok=True) == (
+        "2026-08-20",
+        CACHE,
+        None,
+    )
+
+
 test_names()
 test_ranking()
 test_label()
+test_open_ok_cache()
 asyncio.run(test_handler())
 asyncio.run(test_prev())
+asyncio.run(test_prev_cache())
+asyncio.run(test_best())
+asyncio.run(test_smoke_player())
 print("ok: the Python /api/leaderboard matches the contract test_leaderboard.mjs holds")

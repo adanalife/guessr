@@ -25,7 +25,7 @@ submitted standing per player if App Store Connect's rate limit bites.
 import datetime as dt
 
 from server import rules
-from server.leaderboard import in_month
+from server.leaderboard import in_month, real
 
 BUNDLE_ID = "lol.dana.guessr"
 # The app is on the App Store, so Game Center runs against the live
@@ -133,8 +133,8 @@ async def top_ten_months(db, player_id: str, month: str) -> list[str]:
         m = row["m"]
         above = await db.fetchone(
             f"""SELECT COUNT(*) AS n FROM (
-                 SELECT player_id, SUM(points) AS points FROM plays
-                  WHERE date {in_month("?1")} GROUP BY player_id)
+                 SELECT p.player_id, SUM(p.points) AS points FROM plays p
+                  WHERE p.date {in_month("?1")} AND {real()} GROUP BY p.player_id)
                WHERE points > (SELECT SUM(points) FROM plays WHERE player_id = ?2 AND date {in_month("?1")})""",
             m,
             player_id,

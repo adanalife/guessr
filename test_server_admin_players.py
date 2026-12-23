@@ -15,6 +15,7 @@ from server.admin_players import (
     MAX_NOTE,
     board_marks,
     board_note,
+    all_guesses,
     group,
     note_player,
     players,
@@ -85,6 +86,7 @@ async def test_gate() -> None:
             players(d, who),
             note_player(d, who, {"player_id": REGULAR, "note": "leaked"}),
             plays(d, who, {"date": "nonsense"}),
+            all_guesses(d, who),
             board_note(d, who, {"rank": "1"}, NOW),
             set_board_note(d, who, {"rank": "1"}, {"note": "leaked"}, NOW),
             board_marks(d, who, {"board": "daily"}, NOW),
@@ -137,6 +139,15 @@ async def test_players() -> None:
     ):
         assert (await note_player(d, OWNER, bad))[0] == 400, f"{bad!r} was accepted"
     assert note_of(d, REGULAR) is None, "a refused note reached the table"
+
+    # Days are dates, not plays: a second round on one date is still one day.
+    d.conn.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, played_at) "
+        "VALUES (?, ?, ?, 10.0, 100, '2026-08-03 09:00:00')",
+        (DAY, NEWCOMER, IMAGES[0]),
+    )
+    newcomer = (await players(d, OWNER))[1]["players"][0]
+    assert (newcomer["player_id"], newcomer["days"]) == (NEWCOMER, 1), newcomer
 
 
 async def test_alias_survives() -> None:
@@ -290,6 +301,63 @@ async def test_board_note_expect_name() -> None:
         d, OWNER, {"rank": "1"}, {"note": "still here", "expect_name": top}, NOW
     )
     assert (status, body["note"]) == (200, "still here"), body
+    # A player with no name is on the board as "anonymous", so that is the name
+    # a caller saw and sends back.
+    d.conn.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, played_at) "
+        "VALUES (?, 'player-nameless', ?, 10.0, 4900, '2026-08-03 12:00:00')",
+        (DAY, IMAGES[2]),
+    )
+    seen = (await board_note(d, OWNER, {"rank": "1"}, NOW))[1]["name"]
+    status, body, _ = await set_board_note(
+        d, OWNER, {"rank": "1"}, {"note": "no name", "expect_name": seen}, NOW
+    )
+    assert (seen, status, body["note"]) == ("anonymous", 200, "no name"), body
+    assert note_of(d, "player-nameless") == "no name"
+
+
+async def test_board_note_open_date() -> None:
+    # A date still open resolves for the owner, in the plays view's order, and
+    # stays refused on the public drilldown.
+    d = seeded()
+    today = NOW.date().isoformat()
+    for player, points, handle in (
+        (THIRD, 900, "Dusty Ford"),
+        (REGULAR, 4000, "Amber Basin"),
+    ):
+        d.conn.execute(
+            "INSERT INTO plays (date, player_id, image, km, points, handle, played_at, "
+            "guess_lat, guess_lng) VALUES (?, ?, ?, 10.0, ?, ?, '2026-08-04 11:00:00', 40.0, -121.0)",
+            (today, player, IMAGES[0], points, handle),
+        )
+    # The smoke run's game (its pin is exactly 40, -100) would sit between the
+    # two: listed, it would push the third player to a rank the boards, which
+    # leave it out, give to nobody.
+    d.conn.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, handle, played_at, "
+        "guess_lat, guess_lng) VALUES (?, 'smoke', ?, 10.0, 2000, 'Midnight Lookout', "
+        "'2026-08-04 11:00:00', 40, -100)",
+        (today, IMAGES[0]),
+    )
+    listed = (await plays(d, OWNER, {"date": today}))[1]["players"]
+    assert [p["name"] for p in listed] == ["Amber Basin", "Dusty Ford"], listed
+    for rank, player in enumerate(listed, 1):
+        q = {"date": today, "rank": str(rank)}
+        status, body, _ = await board_note(d, OWNER, q, NOW)
+        assert (status, body["period"], body["name"]) == (200, today, player["name"]), (
+            body
+        )
+    status, body, _ = await set_board_note(
+        d, OWNER, {"date": today, "rank": "1"}, {"starred": True}, NOW
+    )
+    assert (status, body["starred"]) == (200, True), body
+    assert rows(d, "SELECT player_id FROM players WHERE starred")[0][0] == REGULAR
+    marks = (await board_marks(d, OWNER, {"date": today}, NOW))[1]
+    assert (marks["period"], marks["rows"][0]) == (
+        today,
+        ["Amber Basin", None, True],
+    ), marks
+    assert (await guesses(d, {"date": today, "rank": "1"}, NOW))[0] == 400
 
 
 async def test_board_note_refusals() -> None:
@@ -362,14 +430,34 @@ async def test_marks() -> None:
     assert (await board_marks(d, OWNER, {"board": "weekly"}, NOW))[0] == 400
 
 
+async def test_all_guesses() -> None:
+    # Bare pairs: the play from before coordinates is skipped rather than served
+    # as null, and the smoke run's pin is left out.
+    d = seeded()
+    d.conn.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, played_at, guess_lat, guess_lng) "
+        "VALUES (?, 'smoke', ?, 10.0, 2000, '2026-08-03 12:00:00', 40.0, -100.0)",
+        (DAY, IMAGES[2]),
+    )
+    status, body, headers = await all_guesses(d, OWNER)
+    assert (status, headers["cache-control"]) == (200, "no-store")
+    assert sorted(body["guesses"]) == [
+        [30.0, -121.0],
+        [41.5, -121.0],
+        [42.5, -121.0],
+    ], body
+
+
 async def main() -> None:
     await test_gate()
+    await test_all_guesses()
     await test_players()
     await test_alias_survives()
     await test_plays()
     test_group()
     await test_board_note()
     await test_board_note_expect_name()
+    await test_board_note_open_date()
     await test_board_note_refusals()
     await test_marks()
 

@@ -19,7 +19,7 @@
 //
 // The name travels alongside so the receiving device can say which player it is
 // about to become. It is a label and the id is what actually links, so a missing
-// or unrecognised one costs the prompt its specifics and nothing more.
+// or unrecognized one costs the prompt its specifics and nothing more.
 export function linkUrl(base, id, name) {
   const params = new URLSearchParams({ link: id });
   if (name) params.set('name', name);
