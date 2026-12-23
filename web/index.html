@@ -726,6 +726,26 @@ const homeView = () => map.fitBounds(US_BOUNDS, { animate: false });
 // otherwise leave it in that state.
 homeView();
 
+// State lines for the zooms where the basemap has none. OSM's tiles draw state
+// borders from z4, and the lower 48 only fit the corner minimap at z3, so the
+// map a guess is usually placed on shows the country as one blank shape. The
+// outlines are rounded to 0.01 degrees with a few dozen points a state: right
+// at country scale and visibly off the real border up close, so they come off
+// at z4, where the tiles' own lines take over.
+//
+// Fetched rather than imported: without them the map plays exactly as it did,
+// and a failed module import would take the whole game down with it.
+const STATE_LINES_BELOW_ZOOM = 4;
+fetch('us-states.json').then(res => res.ok ? res.json() : Promise.reject(res.status)).then(states => {
+  const rings = Object.values(states).flat().map(ring => ring.map(([lng, lat]) => [lat, lng]));
+  // Not interactive, or a click on a border would land on the line and not
+  // place a pin.
+  const lines = L.polyline(rings, { color: '#444', weight: 1, opacity: .55, interactive: false });
+  const show = () => { if (map.getZoom() < STATE_LINES_BELOW_ZOOM) lines.addTo(map); else lines.remove(); };
+  map.on('zoomend', show);
+  show();
+}).catch(() => { /* a map without state lines is still a map */ });
+
 const el = id => document.getElementById(id);
 const pane = el('pane'), go = el('go'), result = el('result');
 const shareBtn = el('share'), practiceBtn = el('practice'), historyBtn = el('history');
