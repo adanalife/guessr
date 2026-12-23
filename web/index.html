@@ -1620,7 +1620,7 @@ async function adoptDaily(player) {
 // Asks whether to merge, from a /api/link/preview answer: the two players side
 // by side, then a button for each. Resolves true only on the merge button;
 // Escape and the backdrop count as keeping things as they are.
-function askLink({ to, from: me }, heading) {
+function askLink({ to, from: me, overlap }, heading) {
   const lastText = last => last
     ? new Date(`${last}T00:00:00Z`).toLocaleDateString(document.documentElement.lang, { dateStyle: 'medium', timeZone: 'UTC' })
     : t('Never');
@@ -1646,6 +1646,11 @@ function askLink({ to, from: me }, heading) {
   el('linkmerge').textContent = me.days
     ? t("This browser's scores will be merged with {name}. Both devices will play as one player from now on.", { name: to.name })
     : t('Nothing has been played on this browser yet.');
+  // A round both have played keeps the other player's score, so this
+  // browser's is lost in the merge: say how many before the button is pressed.
+  if (overlap) {
+    el('linkmerge').textContent += ' ' + t("Rounds played on both, where {name}'s score is kept: {n}", { name: to.name, n: overlap });
+  }
   const ask = el('linkask');
   ask.returnValue = '';
   openModal(ask);
