@@ -4,6 +4,17 @@ What changed in the game, release by release. Newest first.
 
 <!-- towncrier release notes start -->
 
+## v1.55.0 — 2026-12-23
+
+### Changed
+
+- Linking a device now says how many rounds both devices have played, where only one score can be kept, before you confirm. ([#622](https://github.com/adanalife/guessr/pull/622))
+
+### Behind the scenes
+
+- The owner can look a player up by name and see every game they have played. ([#620](https://github.com/adanalife/guessr/pull/620))
+- The game counts how often the About panel is opened and how often each stream link is clicked. It keeps one number per day and nothing about who. ([#621](https://github.com/adanalife/guessr/pull/621))
+
 ## v1.54.0 — 2026-12-22
 
 ### Changed
