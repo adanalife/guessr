@@ -59,6 +59,7 @@ for bad in [
     {k: v for k, v in good.items() if k != "lng"},
     {**good, "lat": math.nan},  # Python's json accepts a bare NaN
     {**good, "lng": math.inf},
+    {**good, "lat": 10**400},  # too big for a float, still just out of range
     {**good, "lat": 91},
     {**good, "lat": -91},
     {**good, "lng": 181},
@@ -149,6 +150,7 @@ for sent, kept in [
     ("12345", None),
     (math.nan, None),
     (math.inf, None),
+    (10**400, None),  # too big for a float
     (None, None),
 ]:
     parsed = rules.parse_play({**play, "elapsed_ms": sent})
