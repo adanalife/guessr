@@ -4,6 +4,24 @@ What changed in the game, release by release. Newest first.
 
 <!-- towncrier release notes start -->
 
+## v1.57.0 — 2026-12-24
+
+### Fixed
+
+- A guess or think time sent as a number too large for a float is handled like any other out-of-range value instead of failing the request. ([#630](https://github.com/adanalife/guessr/pull/630))
+- A request body nested too deeply to parse is answered 400 like any other unparseable body, instead of a 500 and an error report. ([#635](https://github.com/adanalife/guessr/pull/635))
+- The owner's map of guesses reads the newest 50,000 pins rather than every one ever dropped. ([#636](https://github.com/adanalife/guessr/pull/636))
+- The owner's player search gives each matched player their own row limit, so one long history no longer cuts the next player's games short. ([#636](https://github.com/adanalife/guessr/pull/636))
+
+### Behind the scenes
+
+- The top-up's three replay queries (burned clips, aired images, places already dealt) are tested against the schema. ([#625](https://github.com/adanalife/guessr/pull/625))
+- The stats dialog's helpers (escaping, bar widths, kilometer edges, whether a streak is still going) moved to `web/stats.js` and are tested. ([#626](https://github.com/adanalife/guessr/pull/626))
+- `/admin/board-marks` answers for `board=best`, so a surface showing the best-days board can put the owner's private names and stars on it. ([#631](https://github.com/adanalife/guessr/pull/631))
+- `/api/guesses` and `/admin/board-note` take `board=best`: a best-days rank names one player's one day, so the drilldown returns that day's guesses beside the answers and the note opens for that player. ([#632](https://github.com/adanalife/guessr/pull/632))
+- Error reports leave the request's query string out, so a searched player name never reaches Sentry. ([#633](https://github.com/adanalife/guessr/pull/633))
+- A Game Center sync stops ranking past months at the first one the player placed in, instead of ranking every month they ever played. ([#634](https://github.com/adanalife/guessr/pull/634))
+
 ## v1.56.0 — 2026-12-24
 
 ### New

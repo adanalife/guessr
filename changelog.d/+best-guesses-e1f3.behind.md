@@ -1,1 +1,0 @@
-`/api/guesses` and `/admin/board-note` take `board=best`: a best-days rank names one player's one day, so the drilldown returns that day's guesses beside the answers and the note opens for that player.
