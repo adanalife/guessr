@@ -221,20 +221,27 @@ async def standings(db, board: str, period: str) -> tuple[list[dict], list[str]]
     return results, label([r["name"] or PLACEHOLDER for r in results])
 
 
-async def best(db, now=None) -> tuple[int, dict, dict]:
-    """The best-days board: `rows` as on the other boards, plus `dates`, parallel
-    to it, naming the day each total was played. Players are numbered apart by id,
-    not by row, since one player can fill several rows."""
+async def best_standings(db, now=None) -> tuple[list[dict], list[str]]:
+    """The best-days rows and the label each one shows, in board order. Players
+    are numbered apart by id, not by row, since one player can fill several
+    rows."""
     results = await db.fetchall(BEST, rules.last_closed_date(now), ROWS)
     ids = list(dict.fromkeys(r["player_id"] for r in results))
     first = {r["player_id"]: r["name"] for r in reversed(results)}
     names = dict(zip(ids, label([first[i] or PLACEHOLDER for i in ids]), strict=True))
+    return results, [names[r["player_id"]] for r in results]
+
+
+async def best(db, now=None) -> tuple[int, dict, dict]:
+    """The best-days board: `rows` as on the other boards, plus `dates`, parallel
+    to it, naming the day each total was played."""
+    results, names = await best_standings(db, now)
     return (
         200,
         {
             "board": "best",
             "period": "all",
-            "rows": [[names[r["player_id"]], r["points"]] for r in results],
+            "rows": [[n, r["points"]] for n, r in zip(names, results, strict=True)],
             "dates": [r["date"] for r in results],
         },
         CACHE,
