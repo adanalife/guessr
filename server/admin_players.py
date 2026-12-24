@@ -30,6 +30,8 @@ MARKS = ("note", "private_name", "starred")
 # does. Plays are five rows a player, so 2000 is 400 players on one date.
 PLAYER_ROWS = 500
 PLAY_ROWS = 2000
+# One pair a round: ten thousand games' worth of pins, the newest kept.
+GUESS_ROWS = 50_000
 
 # Most recent first: the reason to open the list is somebody who just turned up.
 # LEFT JOIN, so a player nobody has named is a row with two nulls, not no row.
@@ -205,16 +207,18 @@ async def players(db, who) -> tuple[int, dict, dict]:
 
 
 async def all_guesses(db, who) -> tuple[int, dict, dict]:
-    """GET /admin/guesses -- every pin a person dropped, as a bare [lat, lng]
-    pair, for a map of where people guess. Coordinates only: no date, player or
-    score, so a pair says "here" and nothing else about anyone. The two columns
-    are written together, so one IS NOT NULL also skips every play from before
-    they existed."""
+    """GET /admin/guesses -- the newest GUESS_ROWS pins people dropped, each a
+    bare [lat, lng] pair, for a map of where people guess. Coordinates only: no
+    date, player or score, so a pair says "here" and nothing else about anyone.
+    The two columns are written together, so one IS NOT NULL also skips every
+    play from before they existed."""
     if refused := refusal(who):
         return refused
     rows = await db.fetchall(
         "SELECT guess_lat, guess_lng FROM plays "
-        f"WHERE guess_lat IS NOT NULL AND {real('plays')}"
+        f"WHERE guess_lat IS NOT NULL AND {real('plays')} "
+        "ORDER BY played_at DESC LIMIT ?",
+        GUESS_ROWS,
     )
     return 200, {"guesses": [[r["guess_lat"], r["guess_lng"]] for r in rows]}, NO_STORE
 

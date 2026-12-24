@@ -450,6 +450,14 @@ async def test_all_guesses() -> None:
         [42.5, -121.0],
     ], body
 
+    # Past the bound, the newest pins are the ones kept.
+    admin_players.GUESS_ROWS, whole = 2, admin_players.GUESS_ROWS
+    try:
+        newest = (await all_guesses(d, OWNER))[1]["guesses"]
+    finally:
+        admin_players.GUESS_ROWS = whole
+    assert newest == [[42.5, -121.0], [30.0, -121.0]], newest
+
 
 async def test_find() -> None:
     d = seeded()
