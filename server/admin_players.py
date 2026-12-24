@@ -16,7 +16,14 @@ Each handler takes the resolved `Caller` (None when nobody signed in) and return
 from server import rules
 from server.admin_auth import NO_STORE, refusal
 from server.guesses import at_rank
-from server.leaderboard import PLACEHOLDER, name_expr, real, served, standings
+from server.leaderboard import (
+    PLACEHOLDER,
+    best_standings,
+    name_expr,
+    real,
+    served,
+    standings,
+)
 
 # A paste that ran away is not a note; the length is the only thing refused.
 MAX_NOTE = 500
@@ -414,16 +421,23 @@ async def board_marks(db, who, params, now=None) -> tuple[int, dict, dict]:
     surface showing the public board can relabel and star it. The label is
     there to be matched against the public row: a running board can reorder
     between two reads, and a mark must not slide onto the row below. A date
-    still open is served, as it is for a single row's note."""
+    still open is served, as it is for a single row's note. The best-days
+    board takes no date or month, as on the public route."""
     if refused := refusal(who):
         return refused
     board = params.get("board") or "daily"
-    if board not in ("daily", "monthly"):
-        return 400, {"error": "board must be daily or monthly"}, NO_STORE
-    period, _, error = await served(db, board, params, now, open_ok=True)
-    if error:
-        return 400, {"error": error}, NO_STORE
-    results, names = await standings(db, board, period)
+    if board not in ("daily", "monthly", "best"):
+        return 400, {"error": "board must be daily, monthly or best"}, NO_STORE
+    if board == "best":
+        if params.get("date") or params.get("month"):
+            return 400, {"error": "the best board takes no date or month"}, NO_STORE
+        period = "all"
+        results, names = await best_standings(db, now)
+    else:
+        period, _, error = await served(db, board, params, now, open_ok=True)
+        if error:
+            return 400, {"error": error}, NO_STORE
+        results, names = await standings(db, board, period)
     ids = [r["player_id"] for r in results]
     marked = (
         {

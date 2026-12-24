@@ -557,7 +557,7 @@ The same route also reads and writes the owner's two other marks on a player:
 `starred`. A write sets only the fields its body carries. Both are private like
 the note, so a friend can read as "Phil" on the console while the board and the
 overlay still say whatever they drew. `/admin/board-marks?board=` (with the
-same optional `date` or `month`) returns every row of a board as
+same optional `date` or `month`; `board=best` takes neither) returns every row of a board as
 `[label, private_name, starred]`, for relabeling a public board without
 handing out an id. The label is there so a caller can check it against the
 public row before trusting the position.
