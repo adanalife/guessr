@@ -119,16 +119,17 @@ def standing(rows: list[dict], week: tuple[int, int]) -> tuple[dict, dict]:
     }
 
 
-async def top_ten_months(db, player_id: str, month: str) -> list[str]:
-    """The months before `month` the player finished in the top ten of. A
-    month is ranked as the monthly board ranks it, by summed points; a tie
-    counts as the better rank. The running month is left out: it is not over."""
+async def placed_top_ten(db, player_id: str, month: str) -> bool:
+    """Whether the player finished in the top ten of any month before `month`.
+    A month is ranked as the monthly board ranks it, by summed points; a tie
+    counts as the better rank. The running month is left out: it is not over.
+    Each month is a whole-month aggregate, so the walk stops at the first one
+    placed in, newest first."""
     months = await db.fetchall(
-        "SELECT DISTINCT substr(date, 1, 7) AS m FROM plays WHERE player_id = ? AND substr(date, 1, 7) < ? ORDER BY m",
+        "SELECT DISTINCT substr(date, 1, 7) AS m FROM plays WHERE player_id = ? AND substr(date, 1, 7) < ? ORDER BY m DESC",
         player_id,
         month,
     )
-    placed = []
     for row in months:
         m = row["m"]
         above = await db.fetchone(
@@ -140,8 +141,8 @@ async def top_ten_months(db, player_id: str, month: str) -> list[str]:
             player_id,
         )
         if above["n"] < TOP_TEN_RANK:
-            placed.append(m)
-    return placed
+            return True
+    return False
 
 
 async def sync(db, body, asc, fetch, now=None) -> tuple[int, dict]:
@@ -156,7 +157,7 @@ async def sync(db, body, asc, fetch, now=None) -> tuple[int, dict]:
         "SELECT date, km, points FROM plays WHERE player_id = ?", ids["player_id"]
     )
     scores, percents = standing(rows, week_of(now))
-    if await top_ten_months(db, ids["player_id"], rules.month_of(now)):
+    if await placed_top_ten(db, ids["player_id"], rules.month_of(now)):
         percents[TOP_TEN] = 100
     base = {
         "bundleId": BUNDLE_ID,
