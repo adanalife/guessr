@@ -97,8 +97,10 @@ async def main() -> None:
     assert headers["cache-control"] == "no-store", headers
     assert len(json.loads(raw)["rounds"]) == 5, raw
 
-    status, headers, raw = await call(app, "POST", "/api/score", b"not json")
-    assert status == 400 and "error" in json.loads(raw), (status, raw)
+    # Nesting too deep to parse is one more body that will not parse.
+    for unparsed in (b"not json", b"[" * 100_000):
+        status, headers, raw = await call(app, "POST", "/api/score", unparsed)
+        assert status == 400 and "error" in json.loads(raw), (status, raw[:80])
 
     # Refused before routing: a known route, a method it does not take, and a
     # path nothing serves all answer alike to someone who is not the owner.
