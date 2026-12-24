@@ -4,6 +4,18 @@ What changed in the game, release by release. Newest first.
 
 <!-- towncrier release notes start -->
 
+## v1.56.0 — 2026-12-24
+
+### New
+
+- The guess map shows state lines while it is zoomed out to the whole country, where the basemap draws none. ([#627](https://github.com/adanalife/guessr/pull/627))
+- `GET /admin/stats` serves the last thirty closed dates in counts: how many played, how many had played before, and how many reached each round. ([#628](https://github.com/adanalife/guessr/pull/628))
+
+### Behind the scenes
+
+- A PR opened with labels no longer risks a canceled `gates / gates` run blocking its merge: label events run in their own concurrency group. ([#619](https://github.com/adanalife/guessr/pull/619))
+- The web palette is written once as `light-dark()` pairs, and a page whose theme script has not run follows the system's light or dark setting. ([#624](https://github.com/adanalife/guessr/pull/624))
+
 ## v1.55.0 — 2026-12-23
 
 ### Changed
