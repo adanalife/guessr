@@ -136,8 +136,29 @@ async def test_guesses() -> None:
     for q in ({"board": "weekly", "rank": "1"}, {"board": "Daily", "rank": "1"}):
         assert (await get(**q))[:2] == (
             400,
-            {"error": "board must be daily or monthly"},
+            {"error": "board must be daily, monthly or best"},
         ), q
+
+    # A best-days row is one player's one day: its rank resolves against every
+    # closed date, and the answer is that day's plays with pins and truth.
+    for rank, name, day, images in (
+        ("1", "Amber Basin", DAY, ["a.mp4", "b.mp4"]),
+        ("2", "Winding Valley", DAY, ["a.mp4"]),
+        ("3", "Winding Valley", EARLIER, ["d.mp4"]),
+    ):
+        status, body, _ = await get(board="best", rank=rank)
+        assert (status, body["board"], body["name"], body["period"]) == (
+            200,
+            "best",
+            name,
+            day,
+        ), body
+        assert [r["image"] for r in body["rows"]] == images, body
+        assert all(r["date"] == day and r["answer_lat"] for r in body["rows"]), body
+    # The open day is on no best-days row, and the board takes no span.
+    assert (await get(board="best", rank="4"))[0] == 404
+    for q in ({"date": DAY}, {"month": "2026-08"}):
+        assert (await get(board="best", rank="1", **q))[0] == 400, q
     for rank in ("0", "11", "2.5", "abc", "", "-1", "1e0"):
         assert (await get(board="daily", rank=rank))[0] == 400, rank
     assert (await get())[0] == 400, "a missing rank was accepted"
