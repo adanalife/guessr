@@ -209,7 +209,7 @@ async def uncaught() -> None:
     (exc,) = event["exception"]["values"]
     assert exc["type"] == "RuntimeError" and exc["value"] == "d1 is down", exc
     assert any(f["in_app"] for f in exc["stacktrace"]["frames"]), exc
-    assert event["request"]["url"].endswith(f"/api/day?date={TODAY}"), event
+    assert event["request"]["url"].endswith("/api/day"), "the query was sent"
     assert "secret" not in body, "a request header leaked into the event"
 
 
