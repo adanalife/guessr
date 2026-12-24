@@ -1,5 +1,6 @@
-"""GET /api/guesses?board=daily|monthly&rank=N[&date=YYYY-MM-DD|&month=YYYY-MM]
+"""GET /api/guesses?board=daily|monthly|best&rank=N[&date=YYYY-MM-DD|&month=YYYY-MM]
 -- the plays behind one board row: which round, how far off, where the pin went.
+A best-days row is one player's one day, so it answers with that day's plays.
 
 Keyed by rank rather than player_id, because the id is a write credential and no
 public response may carry one. A rank is resolved by re-running the board query,
@@ -12,6 +13,7 @@ import re
 
 from server import rules
 from server.leaderboard import (
+    BEST,
     CACHE,
     DAILY,
     MONTHLY,
@@ -53,12 +55,23 @@ async def at_rank(db, board: str, params, now=None, open_ok: bool = False) -> di
     {error, status, cache} for a request no board can answer. Kept apart because
     the admin note surface resolves a player exactly this way: two copies of "the
     rank as the LIMIT" would be two answers to "who is #2"."""
-    if board not in ("daily", "monthly"):
-        return {"error": "board must be daily or monthly", "status": 400}
+    if board not in ("daily", "monthly", "best"):
+        return {"error": "board must be daily, monthly or best", "status": 400}
     raw = params.get("rank") or ""
     rank = int(raw) if RANK.fullmatch(raw) else 0
     if not 1 <= rank <= ROWS:
         return {"error": f"rank must be 1..{ROWS}", "status": 400}
+
+    # A best-days row names its own day, which is the period its plays are
+    # read against; the board itself spans every closed date.
+    if board == "best":
+        if params.get("date") or params.get("month"):
+            return {"error": "the best board takes no date or month", "status": 400}
+        days = await db.fetchall(BEST, rules.last_closed_date(now), rank)
+        if len(days) < rank:
+            return {"error": "no player at that rank", "status": 404, "cache": CACHE}
+        row = days[rank - 1]
+        return {"row": row, "rank": rank, "period": row["date"], "cache": CACHE}
 
     period, cache, error = await served(db, board, params, now, open_ok)
     if error:
@@ -79,7 +92,7 @@ async def guesses(db, params, now=None) -> tuple[int, dict, dict]:
         return found["status"], {"error": found["error"]}, found.get("cache", CACHE)
 
     rows = await db.fetchall(
-        DAILY_GUESSES if board == "daily" else MONTHLY_GUESSES,
+        MONTHLY_GUESSES if board == "monthly" else DAILY_GUESSES,
         found["period"],
         found["row"]["player_id"],
         rules.last_closed_date(now),
