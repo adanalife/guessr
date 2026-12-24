@@ -9,8 +9,9 @@ breadcrumbs or tracing ever matter here.
 
 The DSN is a literal for the reason web/sentry-init.js gives: all it permits is
 sending events to this one project. What gets sent is chosen to carry no player
-data -- the URL's query holds only dates and board names, and neither headers
-(an admin's bearer token rides in one) nor a body (a player's id) is read.
+data -- the URL goes without its query (/admin/player's holds a player's name),
+and neither headers (an admin's bearer token rides in one) nor a body (a
+player's id) is read.
 """
 
 import json
@@ -51,7 +52,7 @@ def event(exc: BaseException, environment: str, method: str, url: str) -> dict:
                 }
             ]
         },
-        "request": {"method": method, "url": url},
+        "request": {"method": method, "url": url.partition("?")[0]},
     }
 
 

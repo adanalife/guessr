@@ -60,7 +60,7 @@ async def _body(request):
     every handler meets with the same 400 as a well-formed body saying nothing."""
     try:
         return await request.json()
-    except ValueError:
+    except (ValueError, RecursionError):  # RecursionError: nesting too deep
         return None
 
 

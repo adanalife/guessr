@@ -423,6 +423,24 @@ async def test_marks() -> None:
     )
     assert [r[0] for r in marks["rows"]] == [r[0] for r in public["rows"]]
 
+    # The best-days board carries them too, once per row a player holds, in
+    # the public board's order: the regular's two days lead it.
+    await set_board_note(
+        d, OWNER, {"rank": "1", "date": "2026-08-02"}, {"private_name": "Reg"}, NOW
+    )
+    best = (await leaderboard(d, {"board": "best"}, NOW))[1]
+    status, marks, _ = await board_marks(d, OWNER, {"board": "best"}, NOW)
+    assert (status, marks["period"]) == (200, "all"), marks
+    assert marks["rows"] == [
+        ["Amber Basin", "Reg", False],
+        ["Amber Basin", "Reg", False],
+        ["Copper", "Phil", True],
+        ["Dusty Ford", None, False],
+    ], marks
+    assert [r[0] for r in marks["rows"]] == [r[0] for r in best["rows"]]
+    for q in ({"date": DAY}, {"month": "2026-08"}):
+        assert (await board_marks(d, OWNER, {"board": "best", **q}, NOW))[0] == 400
+
     # An emptied name clears it; an unstar unstars.
     await set_board_note(
         d, OWNER, {"rank": "1"}, {"private_name": "", "starred": False}, NOW

@@ -543,7 +543,9 @@ pin in the same wrong Portland.
 
 `/admin/board-note` is the same note reached from a board row instead of a list —
 `?board=&rank=` with an optional `date` or `month`, resolved by the same
-`atRank()` the `/api/guesses` drilldown uses. It exists for callers holding no
+`atRank()` the `/api/guesses` drilldown uses. Both take `board=best` too, where
+a rank names one player's one day and no `date` or `month` applies: the
+drilldown answers with that day's plays. It exists for callers holding no
 player id, which is every caller outside this repo: an id is a write credential
 here, so the console that renders these boards addresses a player the only way
 it can, as the row it is looking at. Being under `/admin/` it takes the same
@@ -555,7 +557,7 @@ The same route also reads and writes the owner's two other marks on a player:
 `starred`. A write sets only the fields its body carries. Both are private like
 the note, so a friend can read as "Phil" on the console while the board and the
 overlay still say whatever they drew. `/admin/board-marks?board=` (with the
-same optional `date` or `month`) returns every row of a board as
+same optional `date` or `month`; `board=best` takes neither) returns every row of a board as
 `[label, private_name, starred]`, for relabeling a public board without
 handing out an id. The label is there so a caller can check it against the
 public row before trusting the position.

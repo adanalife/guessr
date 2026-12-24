@@ -130,18 +130,41 @@ async def ranked(others, mine, month="2026-10"):
         for i, pts in enumerate(mine)
     ]
     await seed(db, plays)
-    return await gc.top_ten_months(db, PLAYER, month)
+    return await gc.placed_top_ten(db, PLAYER, month)
 
 
 # Ten rivals ahead: eleventh. Nine ahead: tenth. A tie for tenth counts.
-assert asyncio.run(ranked([5000] * 10, [100])) == []
-assert asyncio.run(ranked([5000] * 9, [100])) == ["2026-09"]
-assert asyncio.run(ranked([5000] * 9 + [100], [100])) == ["2026-09"]
+assert asyncio.run(ranked([5000] * 10, [100])) is False
+assert asyncio.run(ranked([5000] * 9, [100])) is True
+assert asyncio.run(ranked([5000] * 9 + [100], [100])) is True
 # Summed across the month, not per play: two 60s beat one 100.
-assert asyncio.run(ranked([100] * 10, [60, 60])) == ["2026-09"]
+assert asyncio.run(ranked([100] * 10, [60, 60])) is True
 # The running month is not over, so it does not count yet.
-assert asyncio.run(ranked([], [100], month="2026-09")) == []
-assert asyncio.run(ranked([], [], month="2026-10")) == []
+assert asyncio.run(ranked([], [100], month="2026-09")) is False
+assert asyncio.run(ranked([], [], month="2026-10")) is False
+
+
+async def months_ranked():
+    """A player who placed last month and played two months before it: the
+    older months are never ranked."""
+    db = Sqlite().migrate()
+    await seed(
+        db,
+        [(f"2026-0{m}-15", PLAYER, f"clips/m{m}.mp4", 100, 100) for m in (7, 8, 9)],
+    )
+    ranked_months = []
+    fetchone = db.fetchone
+
+    async def counting(sql, *args):
+        ranked_months.append(args[0])
+        return await fetchone(sql, *args)
+
+    db.fetchone = counting
+    assert await gc.placed_top_ten(db, PLAYER, "2026-10") is True
+    return ranked_months
+
+
+assert asyncio.run(months_ranked()) == ["2026-09"]
 
 # --- the handler ------------------------------------------------------------
 
