@@ -784,6 +784,8 @@ day — five clips in order, each answer on a street-zoom map — and call this
 route for it. `/admin/month?month=YYYY-MM` is the overview above it: every date
 of the month with a schedule or plays, whether it is pending, open or closed,
 its review mark, how many played, and — once closed — who won.
+`/admin/stats` is the last thirty closed dates in counts: how many played, how
+many of them had played before, and how many reached each of the five rounds.
 
 **It is behind a login.** The Worker gates everything under `/admin/` before
 routing, so a caller who is not admitted learns nothing about which admin paths

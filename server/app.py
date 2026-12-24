@@ -115,6 +115,7 @@ ROUTES = [
         ),
     ),
     ("/admin/month", "GET", lambda r: admin_day.month(r.db, r.who, r.params)),
+    ("/admin/stats", "GET", lambda r: admin_day.stats(r.db, r.who)),
     ("/admin/review", "POST", lambda r: admin_day.review(r.db, r.who, r.body)),
     ("/admin/players", "GET", lambda r: admin_players.players(r.db, r.who)),
     (

@@ -170,6 +170,7 @@ ADMIN = [
     ("GET", f"/admin/month?month={TODAY.isoformat()[:7]}"),
     ("GET", f"/admin/plays?date={TODAY}"),
     ("GET", "/admin/guesses"),
+    ("GET", "/admin/stats"),
     ("GET", "/admin/player?name=a"),
     ("GET", "/admin/players"),
     ("POST", "/admin/players"),
@@ -737,6 +738,9 @@ def admin_reads():
     error(get("a month with no month is refused", 400, "/admin/month"))
     m = get("a month reads", 200, f"/admin/month?month={d(2)[:7]}").json
     assert d(2) in {x["date"] for x in m["days"]}, m
+
+    st = get("the stats read", 200, "/admin/stats").json
+    assert all(len(x["reached"]) == 5 for x in st["days"]), st
 
     error(get("a score lookup with no date is refused", 400, "/admin/plays"))
     r = get("a day's plays read", 200, f"/admin/plays?date={FIRST}")
