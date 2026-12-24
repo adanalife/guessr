@@ -100,18 +100,18 @@ FIND = f"""
    LIMIT ?2"""
 
 
-def games_of(ids: list[str]) -> str:
-    """Every round the named players played, newest date first within a player
-    and in dealt order within a date -- PLAYS across dates, for a few people."""
-    return f"""
+# Every round one player played, newest date first and in dealt order within
+# a date -- PLAYS across dates. One player a query, so the limit is each
+# player's own and a long history cannot cut the next player's short.
+GAMES = f"""
   SELECT p.player_id, p.date,
          d.position, p.image, p.km, p.points, p.guess_lat, p.guess_lng,
          a.lat, a.lng, a.state
     FROM plays p
     JOIN answers a ON a.image = p.image
     LEFT JOIN round_days d ON d.date = p.date AND d.image = p.image
-   WHERE p.player_id IN ({", ".join("?" * len(ids))}) AND {real()}
-   ORDER BY p.player_id, p.date DESC, d.position, p.played_at
+   WHERE p.player_id = ? AND {real()}
+   ORDER BY p.date DESC, d.position, p.played_at
    LIMIT ?"""
 
 
@@ -318,9 +318,10 @@ async def find(db, who, params) -> tuple[int, dict, dict]:
             NO_STORE,
         )
     found = await db.fetchall(FIND, term, FOUND_ROWS)
-    ids = [p["player_id"] for p in found]
-    rows = await db.fetchall(games_of(ids), *ids, PLAY_ROWS) if ids else []
-    games = by_date(rows, len(rows) == PLAY_ROWS)
+    games: dict[str, list[dict]] = {}
+    for p in found:
+        rows = await db.fetchall(GAMES, p["player_id"], PLAY_ROWS)
+        games |= by_date(rows, len(rows) == PLAY_ROWS)
     people = []
     for p in found:
         played = games.get(p["player_id"], [])
