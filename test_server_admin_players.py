@@ -9,6 +9,7 @@ test_admin_board_note.mjs hold the JavaScript to, behind the Twitch gate.
 import asyncio
 import datetime as dt
 
+from server import admin_players
 from server.admin_auth import Caller
 from server.admin_players import (
     MAX_NAME,
@@ -467,6 +468,14 @@ async def test_all_guesses() -> None:
         [42.5, -121.0],
     ], body
 
+    # Past the bound, the newest pins are the ones kept.
+    admin_players.GUESS_ROWS, whole = 2, admin_players.GUESS_ROWS
+    try:
+        newest = (await all_guesses(d, OWNER))[1]["guesses"]
+    finally:
+        admin_players.GUESS_ROWS = whole
+    assert newest == [[42.5, -121.0], [30.0, -121.0]], newest
+
 
 async def test_find() -> None:
     d = seeded()
@@ -529,6 +538,16 @@ async def test_find() -> None:
     both = (await find(d, OWNER, {"name": "o"}))[1]["players"]
     assert [p["name"] for p in both] == ["Copper Vale", "Dusty Ford"], both
     assert (await find(d, OWNER, {"name": "nobody"}))[1]["players"] == []
+
+    # The row limit is each player's own: two matches with a row apiece both
+    # arrive whole under a limit of two, where a shared one would call the
+    # second player's only date cut and drop it.
+    admin_players.PLAY_ROWS, whole = 2, admin_players.PLAY_ROWS
+    try:
+        both = (await find(d, OWNER, {"name": "o"}))[1]["players"]
+    finally:
+        admin_players.PLAY_ROWS = whole
+    assert [len(p["games"]) for p in both] == [1, 1], both
 
 
 def test_by_date() -> None:
