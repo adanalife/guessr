@@ -177,17 +177,25 @@ STATS = f"""SELECT date, rounds, COUNT(*) AS players, SUM(back) AS back
                      GROUP BY p.date, p.player_id)
              GROUP BY date, rounds"""
 STATS_DAYS = 30
+STATS_DAYS_MAX = 366
 
 
-async def stats(db, who, now=None) -> tuple[int, dict, dict]:
-    """GET /admin/stats: the last thirty closed dates, each with how many played,
-    how many of those had played before (`returning`), and how many reached each
-    round (`reached[0]` is everyone, `reached[4]` finished). Counts only: no
-    player is named."""
+async def stats(db, who, params, now=None) -> tuple[int, dict, dict]:
+    """GET /admin/stats?days=N: the last N closed dates (thirty when unset, a
+    year at most), each with how many played, how many of those had played
+    before (`returning`), and how many reached each round (`reached[0]` is
+    everyone, `reached[4]` finished). Counts only: no player is named."""
     if refused := refusal(who):
         return refused
+    span = params.get("days") or str(STATS_DAYS)
+    if not (span.isascii() and span.isdigit() and 1 <= int(span) <= STATS_DAYS_MAX):
+        return (
+            400,
+            {"error": f"expected days from 1 to {STATS_DAYS_MAX}"},
+            NO_STORE,
+        )
     closed = rules.last_closed_date(now)
-    since = (dt.date.fromisoformat(closed) - dt.timedelta(days=STATS_DAYS)).isoformat()
+    since = (dt.date.fromisoformat(closed) - dt.timedelta(days=int(span))).isoformat()
     days: dict[str, dict] = {}
     for r in await db.fetchall(STATS, since, closed):
         day = days.setdefault(
