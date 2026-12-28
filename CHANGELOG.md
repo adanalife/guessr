@@ -4,6 +4,12 @@ What changed in the game, release by release. Newest first.
 
 <!-- towncrier release notes start -->
 
+## v1.58.0 — 2026-12-26
+
+### New
+
+- The admin stats read takes `?days=N` (1 to 366) in place of a fixed thirty closed dates. ([#638](https://github.com/adanalife/guessr/pull/638))
+
 ## v1.57.0 — 2026-12-24
 
 ### Fixed
