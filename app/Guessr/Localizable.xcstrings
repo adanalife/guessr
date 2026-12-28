@@ -1241,30 +1241,30 @@
         }
       }
     },
-    "Could not reach the rounds" : {
+    "Could not fetch today's game" : {
       "localizations" : {
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kola se nepodařilo načíst"
+            "value" : "Dnešní hru se nepodařilo načíst"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudieron cargar las rondas"
+            "value" : "No se pudo cargar la partida de hoy"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de charger les manches"
+            "value" : "Impossible de charger la partie du jour"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Не удалось загрузить раунды"
+            "value" : "Не удалось загрузить сегодняшнюю игру"
           }
         }
       }

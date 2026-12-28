@@ -365,7 +365,7 @@ struct PlayView: View {
             guard !Task.isCancelled else { return }
             Telemetry.requestFailed("day", error: error)
             // The server says why — nothing scheduled, or a date not yet open.
-            message = (error as? GuessrError)?.errorDescription ?? String(localized: "Could not reach the rounds")
+            message = (error as? GuessrError)?.errorDescription ?? String(localized: "Could not fetch today's game")
         }
         #if DEBUG
             showingMap = UserDefaults.standard.bool(forKey: "map")
