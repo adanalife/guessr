@@ -123,3 +123,18 @@ WHERE date <= date('now')
 GROUP BY date
 ORDER BY date DESC
 LIMIT 30;
+
+-- The way to the stream. Per UTC day, how many times the About panel was
+-- opened and how many clicks each stream link got, beside the day's players
+-- (by game date, so the two can sit a few hours apart) -- whether the game
+-- sends anyone to the stream. Counts of events, not of people: one player
+-- opening the panel three times is three.
+SELECT e.day,
+       (SELECT COUNT(DISTINCT player_id) FROM plays WHERE date = e.day) AS players,
+       SUM(CASE WHEN e.kind = 'about' THEN e.n ELSE 0 END) AS about_opens,
+       SUM(CASE WHEN e.kind = 'twitch' THEN e.n ELSE 0 END) AS twitch_clicks,
+       SUM(CASE WHEN e.kind = 'youtube' THEN e.n ELSE 0 END) AS youtube_clicks
+FROM page_events e
+GROUP BY e.day
+ORDER BY e.day DESC
+LIMIT 30;

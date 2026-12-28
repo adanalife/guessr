@@ -43,6 +43,7 @@ from server import (
     admin_players,
     clips,
     day,
+    event,
     gamecenter,
     guesses,
     leaderboard,
@@ -59,7 +60,7 @@ async def _body(request):
     every handler meets with the same 400 as a well-formed body saying nothing."""
     try:
         return await request.json()
-    except ValueError:
+    except (ValueError, RecursionError):  # RecursionError: nesting too deep
         return None
 
 
@@ -95,6 +96,7 @@ ROUTES = [
     ),
     ("/api/progress", "POST", lambda r: progress.progress(r.db, r.body)),
     ("/api/stats", "POST", lambda r: stats.stats(r.db, r.body)),
+    ("/api/event", "POST", lambda r: event.event(r.db, r.body)),
     (
         "/api/gamecenter",
         "POST",
@@ -113,6 +115,7 @@ ROUTES = [
         ),
     ),
     ("/admin/month", "GET", lambda r: admin_day.month(r.db, r.who, r.params)),
+    ("/admin/stats", "GET", lambda r: admin_day.stats(r.db, r.who, r.params)),
     ("/admin/review", "POST", lambda r: admin_day.review(r.db, r.who, r.body)),
     ("/admin/players", "GET", lambda r: admin_players.players(r.db, r.who)),
     (
@@ -121,6 +124,7 @@ ROUTES = [
         lambda r: admin_players.note_player(r.db, r.who, r.body),
     ),
     ("/admin/plays", "GET", lambda r: admin_players.plays(r.db, r.who, r.params)),
+    ("/admin/player", "GET", lambda r: admin_players.find(r.db, r.who, r.params)),
     ("/admin/guesses", "GET", lambda r: admin_players.all_guesses(r.db, r.who)),
     (
         "/admin/board-note",

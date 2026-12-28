@@ -170,6 +170,8 @@ ADMIN = [
     ("GET", f"/admin/month?month={TODAY.isoformat()[:7]}"),
     ("GET", f"/admin/plays?date={TODAY}"),
     ("GET", "/admin/guesses"),
+    ("GET", "/admin/stats"),
+    ("GET", "/admin/player?name=a"),
     ("GET", "/admin/players"),
     ("POST", "/admin/players"),
     ("GET", f"/admin/board-note?board=daily&date={FIRST}&rank=1"),
@@ -566,6 +568,13 @@ def clips(image):
     assert r.header("allow") == "GET, HEAD", r.header("allow")
 
 
+def event():
+    r = post("an About open is counted", 204, "/api/event", {"kind": "about"})
+    assert r.raw == b"", r.raw
+    error(post("an unknown event is refused", 400, "/api/event", {"kind": "x"}))
+    error(post("an event that is not JSON is refused", 400, "/api/event", raw=b"no"))
+
+
 def gamecenter():
     """The tier under test has no App Store Connect secrets, so a well-formed
     sync is accepted and submits nothing; what it validates is the body.
@@ -729,6 +738,11 @@ def admin_reads():
     error(get("a month with no month is refused", 400, "/admin/month"))
     m = get("a month reads", 200, f"/admin/month?month={d(2)[:7]}").json
     assert d(2) in {x["date"] for x in m["days"]}, m
+
+    st = get("the stats read", 200, "/admin/stats").json
+    assert all(len(x["reached"]) == 5 for x in st["days"]), st
+    get("a stats span reads", 200, "/admin/stats?days=7")
+    error(get("a stats span past a year is refused", 400, "/admin/stats?days=999"))
 
     error(get("a score lookup with no date is refused", 400, "/admin/plays"))
     r = get("a day's plays read", 200, f"/admin/plays?date={FIRST}")
@@ -1004,6 +1018,7 @@ def main() -> int:
     leaderboard()
     guesses()
     live()
+    event()
     link(desk)
     link_codes()
     gamecenter()

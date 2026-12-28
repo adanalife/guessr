@@ -9,6 +9,7 @@ test_admin_board_note.mjs hold the JavaScript to, behind the Twitch gate.
 import asyncio
 import datetime as dt
 
+from server import admin_players
 from server.admin_auth import Caller
 from server.admin_players import (
     MAX_NAME,
@@ -16,6 +17,8 @@ from server.admin_players import (
     board_marks,
     board_note,
     all_guesses,
+    by_date,
+    find,
     group,
     note_player,
     players,
@@ -24,7 +27,7 @@ from server.admin_players import (
 )
 from server.db import Sqlite
 from server.guesses import guesses
-from server.leaderboard import leaderboard
+from server.leaderboard import BOARD_CACHE, leaderboard
 
 NOW = dt.datetime(2026, 8, 4, 12, tzinfo=dt.UTC)
 DAY = "2026-08-03"  # the last closed date at NOW, so the daily board
@@ -38,6 +41,7 @@ def seeded() -> Sqlite:
     """The regular plays two days, the newcomer one day but most recently -- so
     ordering by insertion or by points comes out wrong. On DAY the newcomer
     outscores the third player, who is the only one with a scheduled round."""
+    BOARD_CACHE.clear()
     d = Sqlite().migrate()
     c = d.conn
     for i, image in enumerate(IMAGES):
@@ -420,6 +424,24 @@ async def test_marks() -> None:
     )
     assert [r[0] for r in marks["rows"]] == [r[0] for r in public["rows"]]
 
+    # The best-days board carries them too, once per row a player holds, in
+    # the public board's order: the regular's two days lead it.
+    await set_board_note(
+        d, OWNER, {"rank": "1", "date": "2026-08-02"}, {"private_name": "Reg"}, NOW
+    )
+    best = (await leaderboard(d, {"board": "best"}, NOW))[1]
+    status, marks, _ = await board_marks(d, OWNER, {"board": "best"}, NOW)
+    assert (status, marks["period"]) == (200, "all"), marks
+    assert marks["rows"] == [
+        ["Amber Basin", "Reg", False],
+        ["Amber Basin", "Reg", False],
+        ["Copper", "Phil", True],
+        ["Dusty Ford", None, False],
+    ], marks
+    assert [r[0] for r in marks["rows"]] == [r[0] for r in best["rows"]]
+    for q in ({"date": DAY}, {"month": "2026-08"}):
+        assert (await board_marks(d, OWNER, {"board": "best", **q}, NOW))[0] == 400
+
     # An emptied name clears it; an unstar unstars.
     await set_board_note(
         d, OWNER, {"rank": "1"}, {"private_name": "", "starred": False}, NOW
@@ -447,6 +469,104 @@ async def test_all_guesses() -> None:
         [42.5, -121.0],
     ], body
 
+    # Past the bound, the newest pins are the ones kept.
+    admin_players.GUESS_ROWS, whole = 2, admin_players.GUESS_ROWS
+    try:
+        newest = (await all_guesses(d, OWNER))[1]["guesses"]
+    finally:
+        admin_players.GUESS_ROWS = whole
+    assert newest == [[42.5, -121.0], [30.0, -121.0]], newest
+
+
+async def test_find() -> None:
+    d = seeded()
+    assert (await find(d, None, {"name": "amber"}))[0] == 401
+    assert (await find(d, MOD, {"name": "amber"}))[0] == 403
+    for bad in (None, "", "   ", "x" * (MAX_NAME + 1)):
+        assert (await find(d, OWNER, {"name": bad}))[0] == 400, f"{bad!r} accepted"
+
+    # A second day for the regular's best to choose between, a smoke play that
+    # must not count, and a private label on the newcomer.
+    c = d.conn
+    c.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, handle, played_at, guess_lat, "
+        "guess_lng) VALUES ('2026-08-02', ?, ?, 10.0, 500, 'Amber Basin', '2026-08-02 10:01:00', "
+        "41.0, -121.0)",
+        (REGULAR, IMAGES[2]),
+    )
+    c.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, handle, played_at, guess_lat, "
+        "guess_lng) VALUES (?, ?, ?, 10.0, 5000, 'Amber Basin', '2026-08-03 09:00:00', 40, -100)",
+        (DAY, REGULAR, IMAGES[2]),
+    )
+    c.execute(
+        "INSERT INTO players (player_id, private_name, note, starred) "
+        "VALUES (?, 'Phil', 'a friend', 1)",
+        (NEWCOMER,),
+    )
+
+    status, body, headers = await find(d, OWNER, {"name": " aMBer "})
+    assert (status, headers["cache-control"], body["name"]) == (
+        200,
+        "no-store",
+        "aMBer",
+    )
+    (regular,) = body["players"]
+    assert "player_id" not in regular, "an id left the server"
+    assert (regular["name"], regular["days"], regular["points"]) == (
+        "Amber Basin",
+        2,
+        7500,
+    )
+    assert [(g["date"], g["total"]) for g in regular["games"]] == [
+        ("2026-08-02", 3500),
+        ("2026-08-01", 4000),
+    ], "not newest first, or the smoke play counted"
+    assert regular["best"] == {"date": "2026-08-01", "total": 4000}
+    assert [r["points"] for r in regular["games"][0]["rounds"]] == [3000, 500]
+    assert regular["starred"] is False and regular["note"] is None
+
+    # The private label finds a player whose board name does not contain it.
+    (phil,) = (await find(d, OWNER, {"name": "phil"}))[1]["players"]
+    assert (phil["name"], phil["private_name"], phil["note"], phil["starred"]) == (
+        "Copper Vale", "Phil", "a friend", True,
+    )  # fmt: skip
+    assert phil["games"][0]["rounds"][0]["guess_lat"] == 42.5
+
+    # A term is text, not a pattern; and one that matches several lists them
+    # most recent first.
+    assert (await find(d, OWNER, {"name": "%"}))[1]["players"] == []
+    both = (await find(d, OWNER, {"name": "o"}))[1]["players"]
+    assert [p["name"] for p in both] == ["Copper Vale", "Dusty Ford"], both
+    assert (await find(d, OWNER, {"name": "nobody"}))[1]["players"] == []
+
+    # The row limit is each player's own: two matches with a row apiece both
+    # arrive whole under a limit of two, where a shared one would call the
+    # second player's only date cut and drop it.
+    admin_players.PLAY_ROWS, whole = 2, admin_players.PLAY_ROWS
+    try:
+        both = (await find(d, OWNER, {"name": "o"}))[1]["players"]
+    finally:
+        admin_players.PLAY_ROWS = whole
+    assert [len(p["games"]) for p in both] == [1, 1], both
+
+
+def test_by_date() -> None:
+    def row(player, date, points):
+        return {"player_id": player, "date": date, "points": points} | dict.fromkeys(
+            ("position", "image", "state", "km", "guess_lat", "guess_lng", "lat", "lng")
+        )
+
+    rows = [
+        row("a", "2026-08-02", 1),
+        row("a", "2026-08-01", 2),
+        row("b", "2026-08-02", 3),
+    ]
+    whole = by_date(rows, capped=False)
+    assert [g["total"] for g in whole["a"]] == [1, 2] and whole["b"][0]["total"] == 3
+    cut = by_date(rows, capped=True)
+    assert len(cut["a"]) == 2 and cut["b"] == [], "the cut date was shown short"
+
 
 async def main() -> None:
     await test_gate()
@@ -460,6 +580,8 @@ async def main() -> None:
     await test_board_note_open_date()
     await test_board_note_refusals()
     await test_marks()
+    await test_find()
+    test_by_date()
 
 
 asyncio.run(main())

@@ -75,7 +75,9 @@ def _coordinate(value, bound: float) -> bool:
     # bool is an int in Python, and `true` is not a latitude.
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
-    return math.isfinite(value) and -bound <= value <= bound
+    # NaN fails both comparisons and infinity is out of range; an int too big
+    # for a float still compares, where math.isfinite would raise.
+    return -bound <= value <= bound
 
 
 def parse_guess(body) -> dict | None:
@@ -153,7 +155,7 @@ def elapsed_ms_of(value) -> int | None:
     # bool is an int in Python, and `true` is not a duration.
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    if not math.isfinite(value) or not 0 <= value <= MAX_ELAPSED_MS:
+    if not 0 <= value <= MAX_ELAPSED_MS:
         return None
     return int(value)
 

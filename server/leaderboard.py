@@ -14,6 +14,7 @@ as named, empty included.
 """
 
 import datetime as dt
+import json
 
 from server import rules
 
@@ -92,17 +93,26 @@ MONTHLY = query(in_month("?1"))
 
 # The best single days ever played: one row per player per closed date, so a
 # player can hold several places. Open dates are left out for the same reason
-# the daily board refuses them -- their totals still move.
+# the daily board refuses them -- their totals still move. Ranking them reads
+# every play there is, so it goes through `cached`, and the names, which can
+# change at any time, are a separate read.
 BEST = f"""
   SELECT p.player_id,
          p.date,
-         SUM(p.points) AS points,
-         {name_expr("p.player_id")} AS name
+         SUM(p.points) AS points
     FROM plays p
    WHERE p.date <= ? AND {real()}
    GROUP BY p.date, p.player_id
    ORDER BY points DESC, p.date, p.player_id
    LIMIT ?"""
+BEST_TTL = dt.timedelta(hours=1)
+
+# The names of a JSON array of player ids, leaving out an id with no plays: one
+# a link merge has folded into another.
+NAMES = f"""
+  SELECT j.value AS player_id, {name_expr("j.value")} AS name
+    FROM json_each(?) j
+   WHERE EXISTS (SELECT 1 FROM plays p WHERE p.player_id = j.value)"""
 
 # The board each row's `prev` rank is read from: the day before, or the running
 # month without its newest closed day and anything still open. Deep enough that
@@ -115,11 +125,27 @@ PREV_MONTHLY = query(in_month("?1") + " AND p.date < ?2", named=False)
 
 # A previous board reads closed dates only, which no play can land on; a link
 # merge moving a player's plays is the one write that reorders it, and a minute
-# late is the same staleness the response's own max-age already allows. Keyed
-# on the query and its arguments, so a new cutoff is a new entry.
-# shortcut: per-isolate cache, each isolate pays one aggregate per window; move to the Cache API if board traffic outgrows that
+# late is the same staleness the response's own max-age already allows.
 PREV_TTL = dt.timedelta(seconds=60)
-PREV_CACHE: dict[tuple, tuple[dt.datetime, list[dict]]] = {}
+
+# Board reads kept between requests, as (expiry, rows). Keyed on the query and
+# its arguments, so a new cutoff is a new entry.
+# shortcut: per-isolate cache, each isolate pays one aggregate per window; move to the Cache API if board traffic outgrows that
+BOARD_CACHE: dict[tuple, tuple[dt.datetime, list[dict]]] = {}
+
+
+async def cached(db, ttl: dt.timedelta, now, *read) -> list[dict]:
+    """`db.fetchall(*read)`, kept for `ttl`. Callers must not change the rows."""
+    at = now or dt.datetime.now(dt.UTC)
+    hit = BOARD_CACHE.get(read)
+    if hit and at < hit[0]:
+        return hit[1]
+    for key in [k for k, (expiry, _) in BOARD_CACHE.items() if at >= expiry]:
+        del BOARD_CACHE[key]
+    results = await db.fetchall(*read)
+    BOARD_CACHE[read] = (at + ttl, results)
+    return results
+
 
 # The newest date a person played, at or before a cutoff. plays_by_date_points
 # makes it a seek.
@@ -221,20 +247,45 @@ async def standings(db, board: str, period: str) -> tuple[list[dict], list[str]]
     return results, label([r["name"] or PLACEHOLDER for r in results])
 
 
-async def best(db, now=None) -> tuple[int, dict, dict]:
-    """The best-days board: `rows` as on the other boards, plus `dates`, parallel
-    to it, naming the day each total was played. Players are numbered apart by id,
-    not by row, since one player can fill several rows."""
-    results = await db.fetchall(BEST, rules.last_closed_date(now), ROWS)
+async def best_rows(db, now=None) -> list[dict]:
+    """The best-days rows (player_id, date, points, name), best first. A kept row
+    whose player has since been merged away is read again."""
+    read = (BEST, rules.last_closed_date(now), ROWS)
+    days = await cached(db, BEST_TTL, now, *read)
+    names = await names_of(db, days)
+    if any(r["player_id"] not in names for r in days):
+        BOARD_CACHE.pop(read, None)
+        days = await cached(db, BEST_TTL, now, *read)
+        names = await names_of(db, days)
+    return [{**r, "name": names.get(r["player_id"])} for r in days]
+
+
+async def names_of(db, rows: list[dict]) -> dict[str, str | None]:
+    ids = json.dumps(sorted({r["player_id"] for r in rows}))
+    return {r["player_id"]: r["name"] for r in await db.fetchall(NAMES, ids)}
+
+
+async def best_standings(db, now=None) -> tuple[list[dict], list[str]]:
+    """The best-days rows and the label each one shows, in board order. Players
+    are numbered apart by id, not by row, since one player can fill several
+    rows."""
+    results = await best_rows(db, now)
     ids = list(dict.fromkeys(r["player_id"] for r in results))
     first = {r["player_id"]: r["name"] for r in reversed(results)}
     names = dict(zip(ids, label([first[i] or PLACEHOLDER for i in ids]), strict=True))
+    return results, [names[r["player_id"]] for r in results]
+
+
+async def best(db, now=None) -> tuple[int, dict, dict]:
+    """The best-days board: `rows` as on the other boards, plus `dates`, parallel
+    to it, naming the day each total was played."""
+    results, names = await best_standings(db, now)
     return (
         200,
         {
             "board": "best",
             "period": "all",
-            "rows": [[names[r["player_id"]], r["points"]] for r in results],
+            "rows": [[n, r["points"]] for n, r in zip(names, results, strict=True)],
             "dates": [r["date"] for r in results],
         },
         CACHE,
@@ -276,13 +327,5 @@ async def previous(db, board: str, period: str, now=None) -> dict[str, int]:
         read = (PREV_MONTHLY, period, cutoff, PREV_ROWS)
     else:
         return {}
-    at = now or dt.datetime.now(dt.UTC)
-    hit = PREV_CACHE.get(read)
-    if hit and at - hit[0] < PREV_TTL:
-        results = hit[1]
-    else:
-        for key in [k for k, (t, _) in PREV_CACHE.items() if at - t >= PREV_TTL]:
-            del PREV_CACHE[key]
-        results = await db.fetchall(*read)
-        PREV_CACHE[read] = (at, results)
+    results = await cached(db, PREV_TTL, now, *read)
     return {r["player_id"]: i for i, r in enumerate(results, 1)}

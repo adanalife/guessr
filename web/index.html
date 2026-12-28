@@ -122,17 +122,17 @@
   /* A native <dialog> for the intro: showModal() brings the backdrop, the
      focus trap and Escape-to-dismiss with it, and none of that is worth
      re-implementing for one panel. */
-  #welcome, #linkask, #stats { border: 1px solid var(--color-border); border-radius: 10px;
+  #welcome, #linkask, #stats, #down { border: 1px solid var(--color-border); border-radius: 10px;
              background: var(--color-panel);
              color: var(--color-text); font: inherit; padding: 1.5rem;
              width: min(28rem, calc(100vw - 2rem));
              box-shadow: 0 20px 50px rgba(0, 0, 0, .35); }
-  #welcome::backdrop, #linkask::backdrop, #stats::backdrop { background: rgba(0, 0, 0, .7); }
+  #welcome::backdrop, #linkask::backdrop, #stats::backdrop, #down::backdrop { background: rgba(0, 0, 0, .7); }
   /* Italic and unbolded, the way the blog sets a heading. */
-  #welcome h2, #linkask h2, #stats h2 { margin: 0 0 .8rem; font-size: 1.4rem; font-style: italic;
+  #welcome h2, #linkask h2, #stats h2, #down h2 { margin: 0 0 .8rem; font-size: 1.4rem; font-style: italic;
                 font-weight: 400; line-height: 1.15; }
-  #welcome p, #linkask p, #stats p { margin: .5rem 0; }
-  #welcome .actions, #stats .actions { display: flex; gap: .6rem; margin-top: 1.1rem; }
+  #welcome p, #linkask p, #stats p, #down p { margin: .5rem 0; }
+  #welcome .actions, #stats .actions, #down .actions { display: flex; gap: .6rem; margin-top: 1.1rem; }
   #linkask table { width: 100%; border-collapse: collapse; margin: .8rem 0;
                    font-variant-numeric: tabular-nums; }
   #linkask th, #linkask td { text-align: left; padding: .3rem .6rem .3rem 0;
@@ -432,6 +432,13 @@
     <button type="button" id="welcomemore" class="secondary" data-i18n>Learn more</button>
   </div>
 </dialog>
+<!-- Over the game when the server cannot deal one. -->
+<dialog id="down">
+  <h2 data-i18n>Guessr is down for maintenance</h2>
+  <p data-i18n>Sorry, please check back later. <a href="https://www.dana.lol/contact">Contact Dana</a></p>
+  <form method="dialog" class="actions"><button type="submit" autofocus data-i18n>OK</button></form>
+</dialog>
+
 <!-- Who this browser would become, beside who it is now, before a link merges
      them: a code or a link is something anyone can hand you. -->
 <dialog id="linkask">
@@ -544,6 +551,7 @@ import { aliasFrom, isAlias } from './alias.js';
 import { linkUrl, parseLink } from './link.js';
 import { request } from './request.js';
 import { bandFor, scoreLine, shareText } from './share.js';
+import { bars, esc, liveStreak, twoFigures } from './stats.js';
 import {
   loadHistory, markSeen, previousAlias, recordHistory, restoreTruths, saveDaily, savedDaily,
   seen,
@@ -725,6 +733,26 @@ const homeView = () => map.fitBounds(US_BOUNDS, { animate: false });
 // throws on the first interaction, and /api/day failing to answer would
 // otherwise leave it in that state.
 homeView();
+
+// State lines for the zooms where the basemap has none. OSM's tiles draw state
+// borders from z4, and the lower 48 only fit the corner minimap at z3, so the
+// map a guess is usually placed on shows the country as one blank shape. The
+// outlines are rounded to 0.01 degrees with a few dozen points a state: right
+// at country scale and visibly off the real border up close, so they come off
+// at z4, where the tiles' own lines take over.
+//
+// Fetched rather than imported: without them the map plays exactly as it did,
+// and a failed module import would take the whole game down with it.
+const STATE_LINES_BELOW_ZOOM = 4;
+fetch('us-states.json').then(res => res.ok ? res.json() : Promise.reject(res.status)).then(states => {
+  const rings = Object.values(states).flat().map(ring => ring.map(([lng, lat]) => [lat, lng]));
+  // Not interactive, or a click on a border would land on the line and not
+  // place a pin.
+  const lines = L.polyline(rings, { color: '#444', weight: 1, opacity: .55, interactive: false });
+  const show = () => { if (map.getZoom() < STATE_LINES_BELOW_ZOOM) lines.addTo(map); else lines.remove(); };
+  map.on('zoomend', show);
+  show();
+}).catch(() => { /* a map without state lines is still a map */ });
 
 const el = id => document.getElementById(id);
 const pane = el('pane'), go = el('go'), result = el('result');
@@ -1074,7 +1102,9 @@ async function loadRounds(query) {
   // The endpoint says why in the body — no game scheduled, or a date that has
   // not opened. A request that never reached it has no body worth reading.
   const { error } = await res.json().catch(() => ({}));
-  throw new Error(error || UNREACHABLE);
+  const err = new Error(error || UNREACHABLE);
+  err.down = res.status >= 500;
+  throw err;
 }
 
 // Entering the daily, from a page load or from the practice toggle: pick an
@@ -1620,7 +1650,7 @@ async function adoptDaily(player) {
 // Asks whether to merge, from a /api/link/preview answer: the two players side
 // by side, then a button for each. Resolves true only on the merge button;
 // Escape and the backdrop count as keeping things as they are.
-function askLink({ to, from: me }, heading) {
+function askLink({ to, from: me, overlap }, heading) {
   const lastText = last => last
     ? new Date(`${last}T00:00:00Z`).toLocaleDateString(document.documentElement.lang, { dateStyle: 'medium', timeZone: 'UTC' })
     : t('Never');
@@ -1646,6 +1676,11 @@ function askLink({ to, from: me }, heading) {
   el('linkmerge').textContent = me.days
     ? t("This browser's scores will be merged with {name}. Both devices will play as one player from now on.", { name: to.name })
     : t('Nothing has been played on this browser yet.');
+  // A round both have played keeps the other player's score, so this
+  // browser's is lost in the merge: say how many before the button is pressed.
+  if (overlap) {
+    el('linkmerge').textContent += ' ' + t("Rounds played on both, where {name}'s score is kept: {n}", { name: to.name, n: overlap });
+  }
   const ask = el('linkask');
   ask.returnValue = '';
   openModal(ask);
@@ -1751,9 +1786,22 @@ function openModal(d) {
 const ABOUT_SEEN = 'guessr-about-seen', WELCOME_SEEN = 'guessr-welcome-seen';
 const welcome = el('welcome'), aboutDot = el('aboutdot');
 
+// One step of the way from the game to the stream, counted and nothing more:
+// the server keeps a number per kind per day, with no player on it. A beacon
+// because a stream link navigates away, which would cancel a fetch; its result
+// is never read, so a miss costs a count and not the click. Listening on the
+// capture pass, so a handler that stops a click bubbling does not hide it.
+const count = kind => navigator.sendBeacon?.('api/event', JSON.stringify({ kind }));
+document.addEventListener('click', e => {
+  const href = e.target.closest?.('a[href]')?.href || '';
+  if (href.includes('twitch.tv/adanalife_')) count('twitch');
+  else if (href.includes('youtube.com/@adanalife_')) count('youtube');
+}, true);
+
 aboutDot.hidden = seen(ABOUT_SEEN);
 about.addEventListener('toggle', () => {
   if (!about.open) return;
+  count('about');
   aboutDot.hidden = true;
   markSeen(ABOUT_SEEN);
 });
@@ -1761,7 +1809,8 @@ about.addEventListener('toggle', () => {
 if (!seen(WELCOME_SEEN)) openModal(welcome);
 // Escape and the backdrop close it too — `cancel` covers Escape, and a click
 // whose target is the dialog itself landed on the backdrop, not the content.
-welcome.addEventListener('close', () => markSeen(WELCOME_SEEN));
+// Closed by the outage notice rather than the player, it is still owed to them.
+welcome.addEventListener('close', () => { if (!el('down').open) markSeen(WELCOME_SEEN); });
 welcome.addEventListener('click', e => { if (e.target === welcome) welcome.close(); });
 el('welcomeplay').addEventListener('click', () => welcome.close());
 el('welcomemore').addEventListener('click', e => {
@@ -1775,25 +1824,12 @@ el('welcomemore').addEventListener('click', e => {
 // The player's record. One POST each time the dialog opens; every number is
 // the server's, drawn here in the page's language and units.
 const statsDialog = el('stats');
-// State names and dates are the game's own data, escaped all the same: they
-// are the only strings here that did not come out of this file.
-const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-// Rows of [label, size, text], each bar a share of `max`.
-const bars = (rows, max) => rows.map(([label, size, text]) =>
-  `<div class="bar"><span>${label}</span><i style="width:${max ? Math.round(100 * size / max) : 0}%"></i><span class="n">${text}</span></div>`).join('');
-// A histogram edge is set in miles, so in kilometers it is cut to two figures
-// for the label: "under 80 km" rather than "under 81 km".
-const twoFigures = v => { const m = 10 ** (Math.floor(Math.log10(v)) - 1); return Math.floor(v / m) * m; };
-
 function drawStats(s) {
   const num = v => v.toLocaleString();
   const dist = km => formatDistance(km, units);
   const where = r => esc(r.state || r.date);
   const edge = km => dist(units === 'km' ? twoFigures(km) : km);
-  // The server counts back from the last finished day; whether that run is
-  // still going is this side's call, since only it knows the player's today.
-  const yesterday = dateForDay(today() - 1);
-  const streak = s.streak_date >= yesterday ? s.streak : 0;
+  const streak = liveStreak(s, dateForDay(today() - 1));
   const tiles = [
     [t('Games'), num(s.games)],
     [t('Rounds'), num(s.rounds)],
@@ -1882,6 +1918,11 @@ async function newGame(which, saved = null) {
     // Say what the server said rather than a generic failure, because "no game
     // is scheduled" and "could not reach the rounds" want different reactions.
     result.textContent = `${e.message}.`;
+    if (e.down) {
+      // The intro invites a player to a game that is not there.
+      welcome.close();
+      openModal(el('down'));
+    }
     return;
   }
   if (seq !== boardSeq) return;

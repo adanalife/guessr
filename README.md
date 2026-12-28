@@ -370,6 +370,14 @@ player just linked to, carries on from there. The id is a credential, so it
 travels in a POST body rather than a query string; the answers come back
 because the player already saw them at the reveal.
 
+### Counting the way to the stream
+
+`POST /api/event {kind}` adds one to today's count of `about` (the About panel
+opened), `twitch` or `youtube` (a click on that stream link), and answers 204.
+The page sends it as a beacon. A number per kind per UTC day is all that is
+stored (`page_events`) -- no player, time or referrer -- and any other kind is
+a 400. `task stats:prod` prints the counts beside each day's players.
+
 ### A player's stats
 
 `POST /api/stats {player_id}` answers that player's whole record as the numbers
@@ -535,7 +543,9 @@ pin in the same wrong Portland.
 
 `/admin/board-note` is the same note reached from a board row instead of a list —
 `?board=&rank=` with an optional `date` or `month`, resolved by the same
-`atRank()` the `/api/guesses` drilldown uses. It exists for callers holding no
+`atRank()` the `/api/guesses` drilldown uses. Both take `board=best` too, where
+a rank names one player's one day and no `date` or `month` applies: the
+drilldown answers with that day's plays. It exists for callers holding no
 player id, which is every caller outside this repo: an id is a write credential
 here, so the console that renders these boards addresses a player the only way
 it can, as the row it is looking at. Being under `/admin/` it takes the same
@@ -547,7 +557,7 @@ The same route also reads and writes the owner's two other marks on a player:
 `starred`. A write sets only the fields its body carries. Both are private like
 the note, so a friend can read as "Phil" on the console while the board and the
 overlay still say whatever they drew. `/admin/board-marks?board=` (with the
-same optional `date` or `month`) returns every row of a board as
+same optional `date` or `month`; `board=best` takes neither) returns every row of a board as
 `[label, private_name, starred]`, for relabeling a public board without
 handing out an id. The label is there so a caller can check it against the
 public row before trusting the position.
@@ -776,6 +786,9 @@ day — five clips in order, each answer on a street-zoom map — and call this
 route for it. `/admin/month?month=YYYY-MM` is the overview above it: every date
 of the month with a schedule or plays, whether it is pending, open or closed,
 its review mark, how many played, and — once closed — who won.
+`/admin/stats` is the last thirty closed dates in counts (`?days=N` for another
+span, a year at most): how many played, how many of them had played before, and
+how many reached each of the five rounds.
 
 **It is behind a login.** The Worker gates everything under `/admin/` before
 routing, so a caller who is not admitted learns nothing about which admin paths

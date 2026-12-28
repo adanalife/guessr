@@ -23,25 +23,20 @@
 /* The blog's variables verbatim, plus two an article never needs: a raised
    panel surface for the dialog and the About popover, and an accent for the
    unread dot — the blog has nothing that has to catch the eye like that. */
-:root, [data-theme='light'] {
-  --color-bg: #fffff8;
-  --color-text: #111;
-  --color-border: #ccc;
-  --color-muted: gray;
-  --color-selection: #b4d5fe;
-  --color-panel: #fff;
-  --color-accent: #0369a1;
+:root {
+  color-scheme: light dark;
+  --color-bg: light-dark(#fffff8, #1a1a1a);
+  --color-text: light-dark(#111, #e8e6d8);
+  --color-border: light-dark(#ccc, #444);
+  --color-muted: light-dark(gray, #888);
+  --color-selection: light-dark(#b4d5fe, #2d4a7a);
+  --color-panel: light-dark(#fff, #242424);
+  --color-accent: light-dark(#0369a1, #7dd3fc);
 }
 
-[data-theme='dark'] {
-  --color-bg: #1a1a1a;
-  --color-text: #e8e6d8;
-  --color-border: #444;
-  --color-muted: #888;
-  --color-selection: #2d4a7a;
-  --color-panel: #242424;
-  --color-accent: #7dd3fc;
-}
+/* A chosen theme pins the scheme, which is what picks a side of each pair. */
+[data-theme='light'] { color-scheme: light; }
+[data-theme='dark'] { color-scheme: dark; }
 ::selection { background: var(--color-selection); }
 
 * { box-sizing: border-box; }
