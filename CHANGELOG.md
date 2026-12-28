@@ -4,6 +4,16 @@ What changed in the game, release by release. Newest first.
 
 <!-- towncrier release notes start -->
 
+## v1.59.0 — 2026-12-28
+
+### New
+
+- When the game is down, the page says so and asks you to check back, instead of leaving you with an empty round. ([#643](https://github.com/adanalife/guessr/pull/643))
+
+### Behind the scenes
+
+- The best-days board looks through every game ever played once an hour instead of on every visit. ([#642](https://github.com/adanalife/guessr/pull/642))
+
 ## v1.58.0 — 2026-12-26
 
 ### New
