@@ -1085,7 +1085,7 @@ const today = () => effectiveDay(savedDaily());
 //
 // One function for both modes because the only difference is the query: a date
 // for the daily, `practice` for a random draw over days that have finished.
-const UNREACHABLE = t('Could not reach the rounds');
+const UNREACHABLE = t('Could not fetch today\'s game');
 
 async function loadRounds(query) {
   let res;
@@ -1916,7 +1916,7 @@ async function newGame(which, saved = null) {
   } catch (e) {
     if (seq !== boardSeq) return;
     // Say what the server said rather than a generic failure, because "no game
-    // is scheduled" and "could not reach the rounds" want different reactions.
+    // is scheduled" and "could not fetch today's game" want different reactions.
     result.textContent = `${e.message}.`;
     if (e.down) {
       // The intro invites a player to a game that is not there.
