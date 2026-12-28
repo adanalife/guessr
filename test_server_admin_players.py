@@ -27,7 +27,7 @@ from server.admin_players import (
 )
 from server.db import Sqlite
 from server.guesses import guesses
-from server.leaderboard import leaderboard
+from server.leaderboard import BOARD_CACHE, leaderboard
 
 NOW = dt.datetime(2026, 8, 4, 12, tzinfo=dt.UTC)
 DAY = "2026-08-03"  # the last closed date at NOW, so the daily board
@@ -41,6 +41,7 @@ def seeded() -> Sqlite:
     """The regular plays two days, the newcomer one day but most recently -- so
     ordering by insertion or by points comes out wrong. On DAY the newcomer
     outscores the third player, who is the only one with a scheduled round."""
+    BOARD_CACHE.clear()
     d = Sqlite().migrate()
     c = d.conn
     for i, image in enumerate(IMAGES):

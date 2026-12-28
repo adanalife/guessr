@@ -13,12 +13,12 @@ import re
 
 from server import rules
 from server.leaderboard import (
-    BEST,
     CACHE,
     DAILY,
     MONTHLY,
     PLACEHOLDER,
     ROWS,
+    best_rows,
     in_month,
     served,
 )
@@ -67,7 +67,7 @@ async def at_rank(db, board: str, params, now=None, open_ok: bool = False) -> di
     if board == "best":
         if params.get("date") or params.get("month"):
             return {"error": "the best board takes no date or month", "status": 400}
-        days = await db.fetchall(BEST, rules.last_closed_date(now), rank)
+        days = await best_rows(db, now)
         if len(days) < rank:
             return {"error": "no player at that rank", "status": 404, "cache": CACHE}
         row = days[rank - 1]
