@@ -10,6 +10,7 @@ import datetime as dt
 
 from server.db import Sqlite
 from server.guesses import guesses
+from server.leaderboard import BOARD_CACHE
 
 NOW = dt.datetime(2026, 8, 20, 12, tzinfo=dt.UTC)
 DAY = "2026-08-19"  # the last closed date at NOW, and the daily board
@@ -18,6 +19,7 @@ EARLIER = "2020-01-01"
 
 
 def seeded() -> Sqlite:
+    BOARD_CACHE.clear()
     d = Sqlite().migrate()
     c = d.conn
     # A distinct location per answer, somewhere no guess is, so a truth can't be

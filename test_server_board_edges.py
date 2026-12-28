@@ -9,12 +9,12 @@ import asyncio
 import datetime as dt
 
 from server.db import Sqlite
-from server.leaderboard import PREV_CACHE, leaderboard
+from server.leaderboard import BOARD_CACHE, leaderboard
 
 
 def db(rows) -> Sqlite:
     """rows: (date, player, points, handle), one play each on its own image."""
-    PREV_CACHE.clear()
+    BOARD_CACHE.clear()
     d = Sqlite().migrate()
     for i, (date, player, points, handle) in enumerate(rows):
         d.conn.execute(

@@ -11,10 +11,12 @@ import datetime as dt
 from server import rules
 from server.db import Sqlite
 from server.leaderboard import (
+    BEST,
+    BEST_TTL,
+    BOARD_CACHE,
     CACHE,
     DAILY,
     MONTHLY,
-    PREV_CACHE,
     PREV_DAILY,
     PREV_MONTHLY,
     PREV_TTL,
@@ -31,8 +33,8 @@ MONTH = "2026-08"
 def db(rows) -> Sqlite:
     """rows: (date, player, image, points, handle[, played_at]). played_at is a
     plain string, so a test can hand-place rows in time. A new database starts
-    with no cached previous board, so every test reads its own."""
-    PREV_CACHE.clear()
+    with no cached boards, so every test reads its own."""
+    BOARD_CACHE.clear()
     d = Sqlite().migrate()
     for image in {r[2] for r in rows} | {"a.jpg"}:
         d.conn.execute(
@@ -405,7 +407,7 @@ async def test_prev_cache() -> None:
     # A board nobody asks for again does not stay: past its minute, the next
     # read of any board that misses the cache drops it.
     await leaderboard(d, {"board": "daily"}, NOW + 2 * PREV_TTL)
-    assert [key[0] for key in PREV_CACHE] == [PREV_DAILY], list(PREV_CACHE)
+    assert [key[0] for key in BOARD_CACHE] == [PREV_DAILY], list(BOARD_CACHE)
 
 
 async def test_best() -> None:
@@ -436,6 +438,35 @@ async def test_best() -> None:
     }, body
     for q in ({"date": DAY}, {"month": MONTH}):
         assert (await leaderboard(d, {"board": "best", **q}, NOW))[0] == 400, q
+
+
+async def test_best_cached() -> None:
+    """Ranking every closed day is read once an hour; a name is read each time."""
+    d = db([(DAY, "p1", "a.jpg", 100, "Amber Basin")])
+    reads = []
+    fetchall = d.fetchall
+
+    async def counted(sql, *args):
+        reads.append(sql)
+        return await fetchall(sql, *args)
+
+    d.fetchall = counted
+
+    async def get(now):
+        body = (await leaderboard(d, {"board": "best"}, now))[1]
+        return body["rows"], reads.count(BEST)
+
+    assert await get(NOW) == ([["Amber Basin", 100]], 1)
+    d.conn.execute("INSERT INTO players (player_id, alias) VALUES ('p1', 'Copper')")
+    within = NOW + BEST_TTL - dt.timedelta(seconds=1)
+    assert await get(within) == ([["Copper", 100]], 1)
+    assert await get(NOW + BEST_TTL) == ([["Copper", 100]], 2)
+    # A link merge folding the player away is seen inside the hour.
+    d.conn.execute("UPDATE plays SET player_id = 'p2'")
+    later = NOW + BEST_TTL + dt.timedelta(seconds=1)
+    assert await get(later) == ([["Amber Basin", 100]], 3)
+    # A date closing is a new board, inside the hour or not.
+    assert await get(NOW + dt.timedelta(days=1)) == ([["Amber Basin", 100]], 4)
 
 
 async def test_smoke_player() -> None:
@@ -484,5 +515,6 @@ asyncio.run(test_handler())
 asyncio.run(test_prev())
 asyncio.run(test_prev_cache())
 asyncio.run(test_best())
+asyncio.run(test_best_cached())
 asyncio.run(test_smoke_player())
 print("ok: the Python /api/leaderboard matches the contract test_leaderboard.mjs holds")
