@@ -4,6 +4,12 @@ What changed in the game, release by release. Newest first.
 
 <!-- towncrier release notes start -->
 
+## v1.59.1 — 2026-12-28
+
+### Changed
+
+- A game that can't load says "Could not fetch today's game" instead of talking about rounds, in all five languages. ([#645](https://github.com/adanalife/guessr/pull/645))
+
 ## v1.59.0 — 2026-12-28
 
 ### New
