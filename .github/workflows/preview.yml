@@ -111,7 +111,7 @@ jobs:
         # Posted even when the smoke test fails: that is exactly when someone
         # wants the URL to go and look.
         if: always() && steps.deploy.outputs.alias != ''
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           # A stable header makes the action edit its previous comment instead
           # of adding one per push.
