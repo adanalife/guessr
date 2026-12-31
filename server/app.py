@@ -25,6 +25,7 @@ A handler answers (status, body[, headers]). A dict body is JSON; anything else
 is a clip's: bytes, an async iterator of bytes, or None for no body.
 """
 
+import json
 from types import SimpleNamespace
 
 from starlette.applications import Starlette
@@ -59,7 +60,11 @@ async def _body(request):
     """The JSON body, or None for one that is absent or will not parse -- which
     every handler meets with the same 400 as a well-formed body saying nothing."""
     try:
-        return await request.json()
+        body = await request.json()
+        # A lone surrogate ("\ud800") parses and then fails at the database
+        # bind; encoding the whole body finds one in any field.
+        json.dumps(body, ensure_ascii=False).encode()
+        return body
     except (ValueError, RecursionError):  # RecursionError: nesting too deep
         return None
 

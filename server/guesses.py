@@ -23,7 +23,8 @@ from server.leaderboard import (
     served,
 )
 
-RANK = re.compile(r"[0-9]+")
+# Bounded: int() raises on a digit string past a few thousand characters.
+RANK = re.compile(r"[0-9]{1,3}")
 
 # One player's plays across a span, in the order they were dealt. LEFT JOIN, so a
 # play outliving its schedule row loses its number, not the whole row.
