@@ -4,6 +4,20 @@ What changed in the game, release by release. Newest first.
 
 <!-- towncrier release notes start -->
 
+## v1.59.3 — 2026-12-31
+
+### Fixed
+
+- A board row asked for with an absurdly long rank is refused, not an error. ([#650](https://github.com/adanalife/guessr/pull/650))
+- A request carrying text no database can store is refused, not an error. ([#650](https://github.com/adanalife/guessr/pull/650))
+- Rejecting a round no longer swaps it out from under a player whose first guess landed while the reject was being decided. ([#652](https://github.com/adanalife/guessr/pull/652))
+
+### Behind the scenes
+
+- Tests hold the order of a replayed day's rounds and the range of dates the game accepts. ([#651](https://github.com/adanalife/guessr/pull/651))
+- The page's player identity and its scoring request moved into a module with tests of their own, covering a browser that refuses storage. ([#653](https://github.com/adanalife/guessr/pull/653))
+- The admin name search and the top-ten achievement gained tests for six cases nothing checked: the row limits, dealt order, the unnamed player, and the smoke run as a rival. ([#654](https://github.com/adanalife/guessr/pull/654))
+
 ## v1.59.2 — 2026-12-31
 
 ### Fixed
