@@ -659,8 +659,8 @@ homeView();
 // at country scale and visibly off the real border up close, so they come off
 // at z4, where the tiles' own lines take over.
 //
-// Fetched rather than imported: without them the map plays exactly as it did,
-// and a failed module import would take the whole game down with it.
+// Fetched rather than imported: the map plays without them, and a failed
+// module import would take the whole game down with it.
 const STATE_LINES_BELOW_ZOOM = 4;
 fetch('us-states.json').then(res => res.ok ? res.json() : Promise.reject(res.status)).then(states => {
   const rings = Object.values(states).flat().map(ring => ring.map(([lng, lat]) => [lat, lng]));
