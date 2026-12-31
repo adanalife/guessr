@@ -331,7 +331,7 @@ public struct UserFact: Hashable, Identifiable, Sendable {
     /// `subtitles` are lines under it (a former name). A change to `reread`
     /// reads `details` again and leaves the profile and avatar alone.
     /// `extras` is the app's own content — its actions, say — drawn above the
-    /// footer.
+    /// footer. tvOS draws no way out to Twitch.
     public struct UserCard<Extras: View>: View {
         var displayName: String
         var login: String
@@ -415,12 +415,15 @@ public struct UserFact: Hashable, Identifiable, Sendable {
                     }
                 }
                 extras
-                if let url = URL(string: "https://www.twitch.tv/\(login)") {
-                    Link(destination: url) {
-                        Label(String(localized: "Open \(displayName) on Twitch", bundle: .module), systemImage: "arrow.up.right.square")
+                // tvOS has no browser to hand the link to.
+                #if !os(tvOS)
+                    if let url = URL(string: "https://www.twitch.tv/\(login)") {
+                        Link(destination: url) {
+                            Label(String(localized: "Open \(displayName) on Twitch", bundle: .module), systemImage: "arrow.up.right.square")
+                        }
+                        .font(.subheadline)
                     }
-                    .font(.subheadline)
-                }
+                #endif
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
