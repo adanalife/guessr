@@ -4,6 +4,12 @@ What changed in the game, release by release. Newest first.
 
 <!-- towncrier release notes start -->
 
+## v1.59.2 — 2026-12-31
+
+### Fixed
+
+- The chatter card no longer shows an Open on Twitch link on Apple TV, where it had nothing to open. ([#647](https://github.com/adanalife/guessr/pull/647))
+
 ## v1.59.1 — 2026-12-28
 
 ### Changed
