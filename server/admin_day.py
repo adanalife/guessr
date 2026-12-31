@@ -68,6 +68,9 @@ MONTH_TOTALS = f"""SELECT p.date, p.player_id, SUM(p.points) AS points,
 
 
 PLAYED = "SELECT 1 FROM plays WHERE date = ? LIMIT 1"
+# Appended to every write of a swap, so a play recorded after the frozen check
+# and before the batch turns the whole batch into a no-op.
+UNPLAYED = " AND NOT EXISTS (SELECT 1 FROM plays WHERE date IN (?, ?))"
 
 
 async def _frozen(db, date: str, now: dt.datetime | None) -> bool:
@@ -232,7 +235,8 @@ async def reject(db, who, body, clip_exists=None, now=None) -> tuple[int, dict, 
         return 404, {"error": f"{image} is not scheduled on {date}"}, NO_STORE
 
     # Read, decide, then write once. The reads sit outside the transaction
-    # because the decision branches; survivable on a surface with one operator.
+    # because the decision branches; the writes re-check the one read a player
+    # can change, that nobody has played either day.
     replacement = await db.fetchone(QUEUED)
     writes: list[tuple] = []
     unscheduled = None
@@ -279,23 +283,28 @@ async def reject(db, who, body, clip_exists=None, now=None) -> tuple[int, dict, 
     # goes in the same batch, because it described five rounds and one of them is
     # being swapped for a round nobody has looked at. UPDATE in place because
     # round_days is unique on image.
-    await db.batch(
-        [
-            *writes,
-            (FORGET_REVIEW, date),
-            ("UPDATE rounds SET status = 'rejected' WHERE image = ?", image),
-            (
-                "UPDATE round_days SET image = ? WHERE date = ? AND position = ?",
-                replacement["image"],
-                date,
-                slot["position"],
-            ),
-            (
-                "UPDATE rounds SET status = 'scheduled' WHERE image = ?",
-                replacement["image"],
-            ),
-        ]
+    writes += [
+        (FORGET_REVIEW, date),
+        ("UPDATE rounds SET status = 'rejected' WHERE image = ?", image),
+        (
+            "UPDATE rounds SET status = 'scheduled' WHERE image = ?",
+            replacement["image"],
+        ),
+        (
+            "UPDATE round_days SET image = ? WHERE date = ? AND position = ?",
+            replacement["image"],
+            date,
+            slot["position"],
+        ),
+    ]
+    days = (date, unscheduled or date)
+    *_, swapped = await db.batch(
+        [(sql + UNPLAYED, *args, *days) for sql, *args in writes]
     )
+    if not swapped:
+        tail_played = unscheduled and await db.fetchone(PLAYED, unscheduled)
+        late = unscheduled if tail_played else date
+        return 409, {"error": FROZEN.format(late)}, NO_STORE
     # The day given up is reported: a reject that silently shortened the horizon
     # reads as free.
     return (
