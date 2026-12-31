@@ -212,6 +212,27 @@ async def test_plays() -> None:
     assert (early["total"], early["rounds"][0]["position"]) == (4000, None)
     assert early["rounds"][0]["guess_lat"] is None
 
+    # With no schedule there is no position, so played_at is the only order.
+    # Inserted in neither image nor played order, so neither the key nor rowid
+    # sorts them.
+    replay = "2026-07-01"
+    for image, at in (
+        (IMAGES[1], "2026-07-01 10:00:02"),
+        (IMAGES[2], "2026-07-01 10:00:00"),
+        (IMAGES[0], "2026-07-01 10:00:01"),
+    ):
+        d.conn.execute(
+            "INSERT INTO plays (date, player_id, image, km, points, played_at) "
+            "VALUES (?, ?, ?, 10.0, 100, ?)",
+            (replay, THIRD, image, at),
+        )
+    replayed = (await plays(d, OWNER, {"date": replay}))[1]["players"][0]
+    assert [r["image"] for r in replayed["rounds"]] == [
+        IMAGES[2],
+        IMAGES[0],
+        IMAGES[1],
+    ], replayed
+
 
 def test_group() -> None:
     # The player the LIMIT cut into is dropped, not shown short.
