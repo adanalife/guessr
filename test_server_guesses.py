@@ -135,6 +135,13 @@ async def test_guesses() -> None:
         r["image"] and r["guess_lat"] and r["answer_lat"] for r in closed
     )
 
+    # More digits than int() will convert is one more rank no board has.
+    for rank in ("0", "11", "9" * 5000, "1e0", "-1", ""):
+        assert (await get(board="daily", rank=rank))[:2] == (
+            400,
+            {"error": "rank must be 1..10"},
+        ), rank[:20]
+
     for q in ({"board": "weekly", "rank": "1"}, {"board": "Daily", "rank": "1"}):
         assert (await get(**q))[:2] == (
             400,
