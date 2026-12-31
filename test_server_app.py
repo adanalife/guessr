@@ -152,6 +152,18 @@ async def main() -> None:
     assert status == 200 and "client" not in json.loads(raw), (status, raw)
     assert (await db.fetchone("SELECT client FROM plays"))["client"] == "ipados"
 
+    # A lone surrogate is legal JSON that no database can store, so a body
+    # carrying one anywhere is refused before a handler binds it.
+    for field in ("player_id", "image", "handle"):
+        unstorable = json.dumps({**play, field: "\ud800"}).encode()
+        assert b"\\ud800" in unstorable, unstorable
+        status, headers, raw = await call(app, "POST", "/api/score", unstorable)
+        assert status == 400 and "error" in json.loads(raw), (field, status, raw)
+    # A whole pair is an ordinary character and still scores.
+    paired = json.dumps({**play, "player_id": "pair", "handle": "\ud83d\ude90"})
+    status, headers, raw = await call(app, "POST", "/api/score", paired.encode())
+    assert status == 200, (status, raw)
+
     await uncaught()
 
 
