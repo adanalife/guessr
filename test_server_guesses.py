@@ -224,6 +224,30 @@ async def test_dealt_order() -> None:
     assert [r["position"] for r in body["rows"]] == [1, 2], body
 
 
+async def test_replayed_order() -> None:
+    """A date with no schedule has no positions, so played_at is the only order.
+    Inserted in neither image nor played order, so neither the key nor rowid
+    sorts them."""
+    d = seeded()
+    replay = "2026-07-01"
+    for image, at in (
+        ("b.mp4", "2026-07-01 10:00:02"),
+        ("d.mp4", "2026-07-01 10:00:00"),
+        ("a.mp4", "2026-07-01 10:00:01"),
+    ):
+        d.conn.execute(
+            "INSERT INTO plays (date, player_id, image, km, points, handle, played_at) "
+            "VALUES (?, 'p3', ?, 1.0, 100, 'Copper Vale', ?)",
+            (replay, image, at),
+        )
+    status, body, _ = await guesses(
+        d, {"board": "daily", "rank": "1", "date": replay}, NOW
+    )
+    assert status == 200, body
+    assert [r["image"] for r in body["rows"]] == ["d.mp4", "a.mp4", "b.mp4"], body
+
+
 asyncio.run(test_guesses())
 asyncio.run(test_dealt_order())
 print("ok: the Python /api/guesses matches the contract test_guesses.mjs holds")
+asyncio.run(test_replayed_order())

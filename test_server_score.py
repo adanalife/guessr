@@ -36,6 +36,16 @@ for name in ("OPENS_UTC_HOUR", "CLOSES_UTC_HOUR", "ROUNDS_PER_GAME"):
 sf_to_nyc = rules.haversine_km(SF, NYC)
 assert abs(sf_to_nyc - 4130) < 41, sf_to_nyc
 assert rules.haversine_km(SF, SF) == 0
+
+# Day arithmetic overflows at either end of the calendar, so a date is refused
+# outside the years this game can have.
+for date, ok in (
+    ("1999-12-31", False),
+    ("2000-01-01", True),
+    ("2999-12-31", True),
+    ("3000-01-01", False),
+):
+    assert rules.is_calendar_date(date) is ok, date
 assert rules.haversine_km(SF, NYC) == rules.haversine_km(NYC, SF)
 assert rules.haversine_km({"lat": 0, "lng": 179}, {"lat": 0, "lng": -179}) < 250
 
