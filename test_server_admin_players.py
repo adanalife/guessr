@@ -27,7 +27,7 @@ from server.admin_players import (
 )
 from server.db import Sqlite
 from server.guesses import guesses
-from server.leaderboard import BOARD_CACHE, leaderboard
+from server.leaderboard import BOARD_CACHE, PLACEHOLDER, leaderboard
 
 NOW = dt.datetime(2026, 8, 4, 12, tzinfo=dt.UTC)
 DAY = "2026-08-03"  # the last closed date at NOW, so the daily board
@@ -549,6 +549,66 @@ async def test_find() -> None:
     finally:
         admin_players.PLAY_ROWS = whole
     assert [len(p["games"]) for p in both] == [1, 1], both
+
+    # A player's own limit still cuts: the regular's three rows fill a limit
+    # of three, so the oldest date may be short, and a date that may be short
+    # is dropped rather than shown.
+    admin_players.PLAY_ROWS = 3
+    try:
+        (regular,) = (await find(d, OWNER, {"name": "amber"}))[1]["players"]
+    finally:
+        admin_players.PLAY_ROWS = whole
+    assert [g["date"] for g in regular["games"]] == ["2026-08-02"], regular["games"]
+
+    # A date's rounds come in the order they were dealt, whichever was played
+    # first: the third player's DAY gets a second round, dealt before the one
+    # already played and guessed after it.
+    c.execute(
+        "INSERT INTO rounds (image, median_km, mean_cos, batch, slug, source_ts_sec, clip_ts_sec, "
+        "radius_m) VALUES (?, 1.0, 0.1, 'test', 'slug', 0, 0, 100)",
+        (IMAGES[0],),
+    )
+    c.execute("UPDATE round_days SET position = 2 WHERE date = ?", (DAY,))
+    c.execute(
+        "INSERT INTO round_days (date, position, image) VALUES (?, 1, ?)",
+        (DAY, IMAGES[0]),
+    )
+    c.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, handle, played_at, guess_lat, "
+        "guess_lng) VALUES (?, ?, ?, 10.0, 7, 'Dusty Ford', '2026-08-03 10:30:00', 30.0, -121.0)",
+        (DAY, THIRD, IMAGES[0]),
+    )
+    (third,) = (await find(d, OWNER, {"name": "dusty"}))[1]["players"]
+    assert [r["position"] for r in third["games"][0]["rounds"]] == [1, 2], third
+
+    # The longest term allowed is allowed.
+    assert (await find(d, OWNER, {"name": "x" * MAX_NAME}))[0] == 200
+
+    # A player with a label and no name on any board still reads as somebody.
+    nameless = "9" * 8 + "-0000-4000-8000-000000000009"
+    c.execute(
+        "INSERT INTO plays (date, player_id, image, km, points, played_at, guess_lat, guess_lng) "
+        "VALUES ('2026-08-01', ?, ?, 10.0, 1, '2026-08-01 08:00:00', 30.0, -121.0)",
+        (nameless, IMAGES[0]),
+    )
+    c.execute(
+        "INSERT INTO players (player_id, private_name) VALUES (?, 'Quentin')",
+        (nameless,),
+    )
+    (quentin,) = (await find(d, OWNER, {"name": "quentin"}))[1]["players"]
+    assert quentin["name"] == PLACEHOLDER, quentin
+
+    # A loose term answers with a handful, the most recent of them.
+    for i in range(admin_players.FOUND_ROWS + 2):
+        c.execute(
+            "INSERT INTO plays (date, player_id, image, km, points, handle, played_at, guess_lat, "
+            "guess_lng) VALUES ('2026-08-01', ?, ?, 10.0, 1, ?, ?, 30.0, -121.0)",
+            (f"crowd-{i}", IMAGES[0], f"Zinc Hollow {i}", f"2026-08-01 12:{i:02d}:00"),
+        )
+    crowd = (await find(d, OWNER, {"name": "zinc"}))[1]["players"]
+    assert len(crowd) == admin_players.FOUND_ROWS and crowd[0]["name"] == (
+        f"Zinc Hollow {admin_players.FOUND_ROWS + 1}"
+    ), [p["name"] for p in crowd]
 
 
 def test_by_date() -> None:
