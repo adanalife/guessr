@@ -118,8 +118,9 @@ assert gc.PERFECT_DAY not in gc.standing(golden, WEEK)[1]
 # --- top ten --------------------------------------------------------------
 
 
-async def ranked(others, mine, month="2026-10"):
-    """`others` players' September totals as one play each; `mine` likewise."""
+async def ranked(others, mine, month="2026-10", smoke=()):
+    """`others` players' September totals as one play each; `mine` likewise.
+    The rivals numbered in `smoke` pinned where the smoke run pins."""
     db = Sqlite().migrate()
     plays = [
         (f"2026-09-0{1 + i % 9}", f"rival-{i}", f"clips/r{i}.mp4", 100, pts)
@@ -130,6 +131,11 @@ async def ranked(others, mine, month="2026-10"):
         for i, pts in enumerate(mine)
     ]
     await seed(db, plays)
+    for i in smoke:
+        await db.execute(
+            "UPDATE plays SET guess_lat = 40, guess_lng = -100 WHERE player_id = ?",
+            f"rival-{i}",
+        )
     return await gc.placed_top_ten(db, PLAYER, month)
 
 
@@ -137,6 +143,8 @@ async def ranked(others, mine, month="2026-10"):
 assert asyncio.run(ranked([5000] * 10, [100])) is False
 assert asyncio.run(ranked([5000] * 9, [100])) is True
 assert asyncio.run(ranked([5000] * 9 + [100], [100])) is True
+# The smoke run is not a rival: ten ahead with one of them its game is tenth.
+assert asyncio.run(ranked([5000] * 10, [100], smoke=(3,))) is True
 # Summed across the month, not per play: two 60s beat one 100.
 assert asyncio.run(ranked([100] * 10, [60, 60])) is True
 # The running month is not over, so it does not count yet.
