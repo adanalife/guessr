@@ -189,6 +189,25 @@ async def test_reject() -> None:
     assert status == 409 and "frozen" in body["error"], (status, body)
     assert len(schedule(d, tomorrow)) == 5 and status_of(d, img(OPEN, 2)) == "scheduled"
 
+    # A first play that lands after the frozen check and before the write: the
+    # media check is the last await between them. Nothing is swapped on either
+    # day, with surplus or without.
+    for late, spares in ((OPEN, 1), (OPEN, 0), (tomorrow, 0)):
+        d = seeded((OPEN, tomorrow), spares=spares)
+
+        async def plays_meanwhile(image, d=d, late=late):
+            played(d, late, 1)
+            return True
+
+        status, body, _ = await post(
+            d, {"date": OPEN, "image": img(OPEN, 2)}, plays_meanwhile
+        )
+        assert status == 409 and late in body["error"], (late, spares, status, body)
+        assert schedule(d, OPEN) == [img(OPEN, i) for i in range(1, 6)], late
+        assert len(schedule(d, tomorrow)) == 5, late
+        assert status_of(d, img(OPEN, 2)) == "scheduled", late
+        assert spares == 0 or status_of(d, "clips/spare-000000.mp4") == "queued"
+
     assert (await post(seeded(), {"date": DAY1, "image": img(DAY2, 1)}))[0] == 404
 
     # Surplus first, and it costs no runway.
